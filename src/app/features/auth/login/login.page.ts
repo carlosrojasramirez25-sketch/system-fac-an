@@ -7,7 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   selector: 'app-login-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.page.html',
-  styleUrl: './login.page.scss',
+  host: { class: 'block w-full max-w-[460px]' },
 })
 export class LoginPage {
   private readonly fb = inject(FormBuilder);
@@ -16,6 +16,7 @@ export class LoginPage {
 
   readonly submitting = this.auth.isLoading;
   readonly error = signal<string | null>(null);
+  readonly showPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -43,5 +44,10 @@ export class LoginPage {
   hasError(controlName: 'email' | 'password', errorName: string): boolean {
     const control = this.form.controls[controlName];
     return control.touched && control.hasError(errorName);
+  }
+
+  controlInvalid(controlName: 'email' | 'password'): boolean {
+    const control = this.form.controls[controlName];
+    return control.touched && control.invalid;
   }
 }
