@@ -16,4 +16,12 @@ export class AuthApi {
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.baseUrl}/register`, payload);
   }
+
+  me(): Observable<AuthResponse> {
+    return this.http.get<AuthResponse>(`${this.baseUrl}/me`);
+  }
+
+  logout(): Observable<{ ok: boolean }> {
+    return this.http.post<{ ok: boolean }>(`${this.baseUrl}/logout`, {});
+  }
 }

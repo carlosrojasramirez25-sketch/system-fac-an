@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
 import { AuthApi } from './auth.api';
 import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './auth.models';
 import { TokenStorage } from './token.storage';
@@ -16,7 +16,7 @@ export class AuthService {
 
   readonly user = this.userSignal.asReadonly();
   readonly isLoading = this.loadingSignal.asReadonly();
-  readonly isAuthenticated = computed(() => !!this.userSignal() && !!this.storage.getToken());
+  readonly isAuthenticated = computed(() => !!this.userSignal());
 
   login(payload: LoginRequest): Observable<AuthResponse> {
     this.loadingSignal.set(true);
@@ -36,18 +36,31 @@ export class AuthService {
     );
   }
 
+  hydrate(): Observable<AuthUser | null> {
+    if (!this.userSignal()) return of(null);
+    return this.api.me().pipe(
+      tap((res) => this.handleAuthSuccess(res)),
+      map((res) => res.user),
+      catchError(() => {
+        this.clearSession();
+        return of(null);
+      }),
+    );
+  }
+
   logout(): void {
-    this.storage.clear();
-    this.userSignal.set(null);
+    this.api.logout().subscribe({ error: () => undefined });
+    this.clearSession();
     void this.router.navigate(['/auth/login']);
   }
 
-  getToken(): string | null {
-    return this.storage.getToken();
+  handleAuthSuccess(response: AuthResponse): void {
+    this.storage.setUser(response.user);
+    this.userSignal.set(response.user);
   }
 
-  private handleAuthSuccess(response: AuthResponse): void {
-    this.storage.setSession(response.accessToken, response.user);
-    this.userSignal.set(response.user);
+  private clearSession(): void {
+    this.storage.clear();
+    this.userSignal.set(null);
   }
 }
