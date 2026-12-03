@@ -7,7 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   selector: 'app-login-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.page.html',
-  host: { class: 'block w-full max-w-[460px]' },
+  host: { class: 'block w-full max-w-[400px]' },
 })
 export class LoginPage {
   private readonly fb = inject(FormBuilder);

@@ -1,0 +1,146 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { MenuApi, MenuItem } from './menu.api';
+
+@Component({
+  selector: 'app-main-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  template: `
+    <div class="flex min-h-dvh bg-[#f5f7fb] text-slate-900">
+      @if (mobileOpen()) {
+        <div class="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] lg:hidden" (click)="mobileOpen.set(false)"></div>
+      }
+
+      <aside
+        class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-800/80 bg-slate-950 text-slate-200 shadow-[0_20px_50px_-20px_rgba(15,23,42,.8)] transition-[width,transform] duration-300 ease-out lg:translate-x-0"
+        [class]="sidebarClass()">
+
+        <div class="flex h-[72px] items-center border-b border-white/6 px-4" [class.justify-between]="!collapsed()" [class.justify-center]="collapsed()">
+          <div class="flex items-center gap-3 overflow-hidden">
+            <div class="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(59,130,246,.9)]">
+              FS
+              <span class="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400"></span>
+            </div>
+            @if (!collapsed()) {
+              <div class="min-w-0">
+                <p class="m-0 truncate text-[15px] font-bold tracking-[-0.01em] text-white">Facturación</p>
+                <p class="m-0 truncate text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">System</p>
+              </div>
+            }
+          </div>
+          @if (!collapsed()) {
+            <button type="button" (click)="toggleCollapse()" class="hidden h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-white lg:grid" aria-label="Ocultar menú">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+            </button>
+          }
+        </div>
+
+        @if (collapsed()) {
+          <button type="button" (click)="toggleCollapse()" class="mx-auto mt-3 hidden h-9 w-9 place-items-center rounded-xl text-slate-400 transition hover:bg-white/8 hover:text-white lg:grid" aria-label="Mostrar menú">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+          </button>
+        }
+
+        <nav class="flex-1 overflow-y-auto px-3 py-5">
+          @if (!collapsed()) {
+            <p class="m-0 mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Menú principal</p>
+          }
+          <div class="space-y-1">
+            @for (item of menu(); track item.code) {
+              <a [routerLink]="item.route"
+                routerLinkActive="!bg-blue-600/15 !text-white shadow-[inset_0_0_0_1px_rgba(59,130,246,.25)]"
+                [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+                #rla="routerLinkActive"
+                (click)="mobileOpen.set(false)"
+                class="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-400 transition hover:bg-white/6 hover:text-slate-100"
+                [class.justify-center]="collapsed()" [attr.title]="collapsed() ? item.label : null">
+                <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue-400 opacity-0 transition" [class.opacity-100]="rla.isActive"></span>
+                <svg class="h-[19px] w-[19px] shrink-0 transition" [class.text-blue-400]="rla.isActive" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icon(item)"/></svg>
+                @if (!collapsed()) { <span class="truncate">{{ item.label }}</span> }
+              </a>
+              @if (!collapsed() && item.children?.length && rla.isActive) {
+                <div class="ml-4 space-y-1 border-l border-white/10 pl-3">
+                  @for (child of item.children; track child.code) {
+                    <a [routerLink]="child.route" routerLinkActive="!text-white !bg-white/8" (click)="mobileOpen.set(false)"
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-500 transition hover:bg-white/6 hover:text-slate-200">
+                      <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
+                      <span class="truncate">{{ child.label }}</span>
+                    </a>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </nav>
+
+        <div class="border-t border-white/6 p-3">
+          <div class="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/4" [class.justify-center]="collapsed()">
+            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-slate-600 to-slate-700 text-xs font-bold text-white ring-2 ring-white/10">{{ initials() }}</div>
+            @if (!collapsed()) {
+              <div class="min-w-0 flex-1">
+                <p class="m-0 truncate text-sm font-semibold text-slate-100">{{ displayName() }}</p>
+                <p class="m-0 truncate text-xs text-slate-500">{{ user()?.email }}</p>
+              </div>
+              <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-red-500/10 hover:text-red-400" title="Cerrar sesión">
+                <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3.25h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21.25h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
+              </button>
+            }
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-out" [class]="contentMargin()">
+        <div class="sticky top-0 z-30 flex items-center px-4 pt-4 sm:px-6 lg:hidden">
+          <button type="button" (click)="toggleMobile()" class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900" aria-label="Abrir menú">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+          </button>
+        </div>
+        <main class="flex-1 p-4 sm:p-6 lg:p-8"><div class="mx-auto w-full max-w-7xl"><router-outlet /></div></main>
+      </div>
+    </div>
+  `,
+})
+export class MainLayoutComponent {
+  private readonly auth = inject(AuthService);
+  private readonly menuApi = inject(MenuApi);
+  readonly collapsed = signal(false);
+  readonly mobileOpen = signal(false);
+  readonly user = this.auth.user;
+  readonly menu = toSignal(this.menuApi.getMenu().pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
+
+  private readonly icons: Record<string, string> = {
+    dashboard: 'm2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
+    'punto-venta': 'M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3',
+    ventas: 'M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z',
+    compras: 'M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z',
+    clientes: 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z',
+    productos: 'm20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z',
+    inventario: 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+    mantenimiento: 'M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z',
+    empresa: 'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 0h.008v.008h-.008V7.5Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z',
+    default: 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5',
+  };
+
+  readonly sidebarClass = computed(() => {
+    const base = this.collapsed() ? 'lg:w-[76px]' : 'lg:w-[260px]';
+    const mobile = this.mobileOpen() ? 'translate-x-0 w-[260px]' : '-translate-x-full w-[260px]';
+    return `${base} ${mobile}`;
+  });
+  readonly contentMargin = computed(() => this.collapsed() ? 'lg:ml-[76px]' : 'lg:ml-[260px]');
+  readonly displayName = computed(() => {
+    const u = this.user(); if (!u) return '';
+    return [u.nombre, u.apellido_paterno].filter(Boolean).join(' ').trim() || u.email;
+  });
+  readonly initials = computed(() => {
+    const n = this.displayName().trim(); if (!n) return 'U';
+    const p = n.split(/\s+/); return ((p[0]?.[0] || '') + (p[1]?.[0] || p[0]?.[1] || '')).toUpperCase();
+  });
+
+  icon(item: MenuItem): string { return this.icons[item.code] ?? this.icons['default']; }
+  toggleCollapse(): void { this.collapsed.update((v) => !v); }
+  toggleMobile(): void { this.mobileOpen.update((v) => !v); }
+  logout(): void { this.auth.logout(); }
+}

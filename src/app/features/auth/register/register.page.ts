@@ -21,7 +21,7 @@ type Step = 1 | 2 | 3 | 4;
   selector: 'app-register-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.page.html',
-  host: { class: 'block w-full max-w-[940px]' },
+  host: { class: 'block w-full max-w-[780px]' },
 })
 export class RegisterPage {
   private readonly fb = inject(FormBuilder);
@@ -73,12 +73,12 @@ export class RegisterPage {
     logo_url: ['', [Validators.maxLength(255)]],
     ubigeo: ['', [Validators.pattern(/^\d{6}$/)]],
     direccion: ['', [Validators.required, Validators.maxLength(255)]],
-    usuario_sol: ['', [Validators.maxLength(100)]],
-    clave_sol_encriptada: [''],
-    sunat_client_id: ['', [Validators.maxLength(250)]],
-    sunat_client_secret_enc: [''],
+    usuario_sol: ['', [Validators.required, Validators.maxLength(100)]],
+    clave_sol_encriptada: ['', [Validators.required]],
+    sunat_client_id: ['', [Validators.required, Validators.maxLength(250)]],
+    sunat_client_secret_enc: ['', [Validators.required]],
     emite_igv: [true],
-    cuenta_detraccion: ['', [Validators.maxLength(100)]],
+    cuenta_detraccion: ['', [Validators.required, Validators.maxLength(100)]],
     limite_retencion: [700, [Validators.required, Validators.min(0)]],
   });
 
@@ -112,19 +112,34 @@ export class RegisterPage {
 
   next(): void {
     const current = this.step();
-    if (current === 1 && this.accountForm.invalid) { this.accountForm.markAllAsTouched(); return; }
+    if (current === 1 && this.accountForm.invalid) {
+      this.accountForm.markAllAsTouched();
+      this.error.set('Completa los campos obligatorios de la cuenta.');
+      return;
+    }
     if (current === 2) {
       if (this.companyStep() === 1) {
         const fields = ['ruc', 'razon_social', 'nombre_comercial', 'logo_url', 'ubigeo', 'direccion'] as const;
         fields.forEach((f) => this.companyForm.controls[f].markAsTouched());
-        if (fields.some((f) => this.companyForm.controls[f].invalid)) return;
+        if (fields.some((f) => this.companyForm.controls[f].invalid)) {
+          this.error.set('Completa los campos obligatorios de la empresa.');
+          return;
+        }
         this.error.set(null);
         this.companyStep.set(2);
         return;
       }
-      if (this.companyForm.invalid) { this.companyForm.markAllAsTouched(); return; }
+      if (this.companyForm.invalid) {
+        this.companyForm.markAllAsTouched();
+        this.error.set('Completa los campos obligatorios de configuración SUNAT.');
+        return;
+      }
     }
-    if (current === 3 && this.branchForm.invalid) { this.branchForm.markAllAsTouched(); return; }
+    if (current === 3 && this.branchForm.invalid) {
+      this.branchForm.markAllAsTouched();
+      this.error.set('Completa los campos obligatorios de la sucursal.');
+      return;
+    }
     this.error.set(null);
     if (current < 4) this.step.set((current + 1) as Step);
   }
@@ -141,9 +156,26 @@ export class RegisterPage {
 
   submit(): void {
     this.error.set(null);
-    if (this.accountForm.invalid) { this.accountForm.markAllAsTouched(); this.step.set(1); return; }
-    if (this.companyForm.invalid) { this.companyForm.markAllAsTouched(); this.step.set(2); return; }
-    if (this.branchForm.invalid) { this.branchForm.markAllAsTouched(); this.step.set(3); return; }
+    if (this.accountForm.invalid) {
+      this.accountForm.markAllAsTouched();
+      this.step.set(1);
+      this.error.set('Completa los campos obligatorios de la cuenta.');
+      return;
+    }
+    if (this.companyForm.invalid) {
+      this.companyForm.markAllAsTouched();
+      this.step.set(2);
+      const fiscal = ['ruc', 'razon_social', 'nombre_comercial', 'logo_url', 'ubigeo', 'direccion'] as const;
+      this.companyStep.set(fiscal.some((f) => this.companyForm.controls[f].invalid) ? 1 : 2);
+      this.error.set('Completa los campos obligatorios de la empresa.');
+      return;
+    }
+    if (this.branchForm.invalid) {
+      this.branchForm.markAllAsTouched();
+      this.step.set(3);
+      this.error.set('Completa los campos obligatorios de la sucursal.');
+      return;
+    }
 
     const account = this.accountForm.getRawValue();
     const company = this.companyForm.getRawValue();

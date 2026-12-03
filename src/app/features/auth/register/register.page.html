@@ -25,10 +25,10 @@
     </aside>
 
     <div class="flex min-w-0 flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 px-8 py-5">
+      <div class="flex items-center justify-between border-b border-slate-100 px-7 py-4">
         <div>
           <p class="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Paso {{ step() }} de 4</p>
-          <h3 class="mt-1 m-0 text-xl font-bold tracking-[-0.01em] text-slate-900">
+          <h3 class="mt-0.5 m-0 text-xl font-bold tracking-[-0.01em] text-slate-900">
             @switch (step()) { @case (1) { Datos de la cuenta } @case (2) { Datos de la empresa } @case (3) { Sucursal principal } @case (4) { Plan inicial } }
           </h3>
           @if (step() === 2) { <p class="m-0 mt-1 text-xs text-slate-500">{{ companyStep() === 1 ? 'Datos fiscales' : 'Configuración SUNAT' }} · {{ companyStep() }}/2</p> }
@@ -37,16 +37,16 @@
       </div>
 
       @if (error()) {
-        <div class="mx-8 mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700" role="alert">
+        <div class="mx-7 mt-3 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700" role="alert">
           <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
           <span>{{ error() }}</span>
         </div>
       }
 
       @if (step() === 1) {
-        <form [formGroup]="accountForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-8 py-5">
-          <div class="grid content-start gap-3">
-            <div class="grid gap-3 sm:grid-cols-2">
+        <form [formGroup]="accountForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-7 py-5">
+          <div class="grid content-start gap-2">
+            <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label class="grid gap-1 sm:col-span-2">
                 <span class="text-sm font-medium text-slate-700">Nombre</span>
                 <input type="text" formControlName="nombre" placeholder="Carlos" autocomplete="given-name" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
@@ -70,7 +70,7 @@
               <small class="min-h-4 text-xs text-red-600">@if (accountError('email','required')) { El correo es obligatorio. } @else if (accountError('email','email')) { Ingresa un correo válido. }</small>
             </label>
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label class="grid gap-1">
                 <span class="text-sm font-medium text-slate-700">Contraseña</span>
                 <div class="relative">
@@ -97,7 +97,7 @@
             </div>
           </div>
 
-          <div class="mt-auto flex justify-end pt-4">
+          <div class="mt-auto flex justify-end pt-3">
             <button type="submit" class="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-7 text-[15px] font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/15">
               Continuar
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
@@ -107,10 +107,10 @@
       }
 
       @if (step() === 2) {
-        <form [formGroup]="companyForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-8 py-5">
-          <div class="grid content-start gap-3">
+        <form [formGroup]="companyForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-7 py-5">
+          <div class="grid content-start gap-2">
             @if (companyStep() === 1) {
-              <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 <label class="grid gap-1">
                   <span class="text-sm font-medium text-slate-700">RUC</span>
                   <input type="text" formControlName="ruc" maxlength="11" placeholder="20123456789" inputmode="numeric" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
@@ -129,7 +129,7 @@
                 <small class="min-h-4 text-xs text-red-600">@if (companyError('razon_social','required')) { La razón social es obligatoria. }</small>
               </label>
 
-              <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 <label class="grid gap-1">
                   <span class="text-sm font-medium text-slate-700">Dirección fiscal</span>
                   <input type="text" formControlName="direccion" placeholder="Av. Principal 123, Lima" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
@@ -157,32 +157,32 @@
                 <small class="min-h-4 text-xs text-slate-400">PNG, JPG, WEBP, GIF o SVG. Máx 2MB.</small>
               </div>
             } @else {
-              <p class="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">SUNAT / Facturación</p>
-              <div class="grid gap-3 sm:grid-cols-2">
+              <p class="m-0 mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">SUNAT / Facturación</p>
+              <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 <label class="grid gap-1">
-                  <span class="text-sm font-medium text-slate-700">Usuario SOL <span class="font-normal text-slate-400">(opcional)</span></span>
+                  <span class="text-sm font-medium text-slate-700">Usuario SOL</span>
                   <input type="text" formControlName="usuario_sol" placeholder="MODDATOS" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
-                  <small class="min-h-4 text-xs"></small>
+                  <small class="min-h-4 text-xs text-red-600">@if (companyError('usuario_sol','required')) { El usuario SOL es obligatorio. }</small>
                 </label>
                 <label class="grid gap-1">
-                  <span class="text-sm font-medium text-slate-700">Clave SOL <span class="font-normal text-slate-400">(opcional)</span></span>
+                  <span class="text-sm font-medium text-slate-700">Clave SOL</span>
                   <input type="password" formControlName="clave_sol_encriptada" placeholder="••••••" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
-                  <small class="min-h-4 text-xs"></small>
+                  <small class="min-h-4 text-xs text-red-600">@if (companyError('clave_sol_encriptada','required')) { La clave SOL es obligatoria. }</small>
                 </label>
                 <label class="grid gap-1">
-                  <span class="text-sm font-medium text-slate-700">SUNAT Client ID <span class="font-normal text-slate-400">(opcional)</span></span>
+                  <span class="text-sm font-medium text-slate-700">SUNAT Client ID</span>
                   <input type="text" formControlName="sunat_client_id" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
-                  <small class="min-h-4 text-xs"></small>
+                  <small class="min-h-4 text-xs text-red-600">@if (companyError('sunat_client_id','required')) { El Client ID es obligatorio. }</small>
                 </label>
                 <label class="grid gap-1">
-                  <span class="text-sm font-medium text-slate-700">SUNAT Client Secret <span class="font-normal text-slate-400">(opcional)</span></span>
+                  <span class="text-sm font-medium text-slate-700">SUNAT Client Secret</span>
                   <input type="password" formControlName="sunat_client_secret_enc" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
-                  <small class="min-h-4 text-xs"></small>
+                  <small class="min-h-4 text-xs text-red-600">@if (companyError('sunat_client_secret_enc','required')) { El Client Secret es obligatorio. }</small>
                 </label>
                 <label class="grid gap-1">
-                  <span class="text-sm font-medium text-slate-700">Cuenta detracción <span class="font-normal text-slate-400">(opcional)</span></span>
+                  <span class="text-sm font-medium text-slate-700">Cuenta detracción</span>
                   <input type="text" formControlName="cuenta_detraccion" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
-                  <small class="min-h-4 text-xs"></small>
+                  <small class="min-h-4 text-xs text-red-600">@if (companyError('cuenta_detraccion','required')) { La cuenta de detracción es obligatoria. }</small>
                 </label>
                 <label class="grid gap-1">
                   <span class="text-sm font-medium text-slate-700">Límite retención</span>
@@ -197,7 +197,7 @@
             }
           </div>
 
-          <div class="mt-auto flex items-center justify-between pt-4">
+          <div class="mt-auto flex items-center justify-between pt-3">
             <button type="button" (click)="prev()" class="h-11 rounded-xl px-6 text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">Atrás</button>
             <button type="submit" class="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-7 text-[15px] font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/15">Continuar <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg></button>
           </div>
@@ -205,9 +205,9 @@
       }
 
       @if (step() === 3) {
-        <form [formGroup]="branchForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-8 py-5">
-          <div class="grid content-start gap-3">
-            <div class="grid gap-3 sm:grid-cols-2">
+        <form [formGroup]="branchForm" (ngSubmit)="next()" novalidate class="flex flex-1 flex-col px-7 py-5">
+          <div class="grid content-start gap-2">
+            <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label class="grid gap-1">
                 <span class="text-sm font-medium text-slate-700">Nombre de sucursal</span>
                 <input type="text" formControlName="nombre" placeholder="Sucursal principal" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
@@ -224,7 +224,7 @@
               <input type="text" formControlName="direccion" placeholder="Av. Principal 123, Lima" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
               <small class="min-h-4 text-xs text-red-600">@if (branchError('direccion','required')) { La dirección es obligatoria. }</small>
             </label>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label class="grid gap-1">
                 <span class="text-sm font-medium text-slate-700">Ubigeo <span class="font-normal text-slate-400">(opcional)</span></span>
                 <input type="text" formControlName="ubigeo" maxlength="6" placeholder="150101" inputmode="numeric" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/10" />
@@ -237,7 +237,7 @@
               </label>
             </div>
           </div>
-          <div class="mt-auto flex items-center justify-between pt-4">
+          <div class="mt-auto flex items-center justify-between pt-3">
             <button type="button" (click)="prev()" class="h-11 rounded-xl px-6 text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">Atrás</button>
             <button type="submit" class="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-7 text-[15px] font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/15">Continuar <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg></button>
           </div>
@@ -245,8 +245,8 @@
       }
 
       @if (step() === 4) {
-        <div class="flex flex-1 flex-col px-8 py-6">
-          <div class="grid content-start gap-5">
+        <div class="flex flex-1 flex-col px-7 py-5">
+          <div class="grid content-start gap-4">
             <div class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
               El backend inicia una prueba automática al crear la empresa. La selección de plan queda informativa por ahora.
             </div>
@@ -255,7 +255,7 @@
             } @else if (!planes().length) {
               <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">No hay planes disponibles.</div>
             } @else {
-              <div class="grid gap-4 sm:grid-cols-3">
+              <div class="grid gap-3 sm:grid-cols-3">
                 @for (plan of planes(); track plan.id) {
                   <button type="button" (click)="selectedPlan.set(plan.id)" class="relative flex flex-col rounded-2xl border p-5 text-left transition"
                     [class]="selectedPlan() === plan.id ? 'border-slate-900 bg-slate-900 text-white shadow-lg' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'">
@@ -279,9 +279,9 @@
               </div>
             }
           </div>
-          <div class="mt-auto flex items-center justify-between pt-4">
+          <div class="mt-auto flex items-center justify-between pt-3">
             <button type="button" (click)="prev()" class="h-11 rounded-xl px-6 text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">Atrás</button>
-            <button type="button" (click)="submit()" [disabled]="submitting() || !selectedPlan()" class="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-7 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.7)] transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/20 disabled:cursor-not-allowed disabled:opacity-60">@if (submitting()) { Guardando... } @else { Completar registro }</button>
+            <button type="button" (click)="submit()" [disabled]="submitting()" class="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-7 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,.7)] transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/20 disabled:cursor-not-allowed disabled:opacity-60">@if (submitting()) { Guardando... } @else { Completar registro }</button>
           </div>
         </div>
       }

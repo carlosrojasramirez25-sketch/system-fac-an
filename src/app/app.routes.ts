@@ -1,33 +1,50 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { AuthLayoutComponent } from './core/layout/auth-layout.component';
+import { MainLayoutComponent } from './core/layout/main-layout.component';
+
+const placeholder = (title: string) => ({
+  loadComponent: () => import('./core/layout/placeholder.page').then((m) => m.PlaceholderPage),
+  data: { title },
+});
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   {
     path: 'auth',
     component: AuthLayoutComponent,
     canActivate: [guestGuard],
     children: [
-      {
-        path: 'login',
-        loadComponent: () =>
-          import('./features/auth/login/login.page').then((m) => m.LoginPage),
-      },
-      {
-        path: 'register',
-        loadComponent: () =>
-          import('./features/auth/register/register.page').then((m) => m.RegisterPage),
-      },
+      { path: 'login', loadComponent: () => import('./features/auth/login/login.page').then((m) => m.LoginPage) },
+      { path: 'register', loadComponent: () => import('./features/auth/register/register.page').then((m) => m.RegisterPage) },
       { path: '', pathMatch: 'full', redirectTo: 'login' },
     ],
   },
   {
-    path: 'dashboard',
+    path: '',
+    component: MainLayoutComponent,
     canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+    children: [
+      { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
+      { path: 'punto-venta', loadComponent: () => import('./features/punto-venta/punto-venta.page').then((m) => m.PuntoVentaPage) },
+      { path: 'ventas', ...placeholder('Ventas') },
+      { path: 'compras', ...placeholder('Compras') },
+      { path: 'clientes', ...placeholder('Clientes') },
+      { path: 'productos', ...placeholder('Productos') },
+      { path: 'inventario', ...placeholder('Inventario') },
+      { path: 'mantenimiento', ...placeholder('Mantenimiento') },
+      { path: 'categorias', ...placeholder('Categorías') },
+      { path: 'marcas', ...placeholder('Marcas') },
+      { path: 'unidades', ...placeholder('Unidades') },
+      { path: 'metodos-pago', ...placeholder('Métodos de pago') },
+      { path: 'bancos', ...placeholder('Bancos') },
+      { path: 'billeteras-digitales', ...placeholder('Billeteras digitales') },
+      { path: 'tipos-cambio', ...placeholder('Tipos de cambio') },
+      { path: 'empresa', ...placeholder('Empresa') },
+      { path: 'sucursales', ...placeholder('Sucursales') },
+      { path: 'usuarios', ...placeholder('Usuarios') },
+      { path: 'rbac', ...placeholder('Roles y permisos') },
+    ],
   },
-  { path: '**', redirectTo: 'auth/login' },
+  { path: '**', redirectTo: 'dashboard' },
 ];
-
