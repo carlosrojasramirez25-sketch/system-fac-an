@@ -93,12 +93,12 @@ import { MenuApi, MenuItem } from './menu.api';
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-out" [class]="contentMargin()">
-        <div class="sticky top-0 z-30 flex items-center px-4 pt-4 sm:px-6 lg:hidden">
+        <div class="sticky top-0 z-30 flex items-center px-3 pt-3 sm:px-4 lg:hidden">
           <button type="button" (click)="toggleMobile()" class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900" aria-label="Abrir menú">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
           </button>
         </div>
-        <main class="flex-1 p-4 sm:p-6 lg:p-8"><div class="mx-auto w-full max-w-7xl"><router-outlet /></div></main>
+        <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]"><router-outlet /></div></main>
       </div>
     </div>
   `,
