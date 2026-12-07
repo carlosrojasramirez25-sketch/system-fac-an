@@ -4,12 +4,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { MenuApi, MenuItem } from './menu.api';
+import { ContextBadgeComponent } from './context-badge.component';
 
 type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ContextBadgeComponent],
   template: `
     <div class="flex min-h-dvh bg-[#f5f7fb] text-slate-900">
       @if (mobileOpen()) {
@@ -106,6 +107,7 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
         <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]"><router-outlet /></div></main>
       </div>
     </div>
+    <app-context-badge />
   `,
 })
 export class MainLayoutComponent {

@@ -30,7 +30,7 @@ export const routes: Routes = [
       { path: 'ventas', ...placeholder('Ventas') },
       { path: 'compras', ...placeholder('Compras') },
       { path: 'clientes', ...placeholder('Clientes') },
-      { path: 'productos', ...placeholder('Productos') },
+      { path: 'productos', loadComponent: () => import('./features/productos/productos.page').then((m) => m.ProductosPage) },
       { path: 'inventario', ...placeholder('Inventario') },
       { path: 'mantenimiento', ...placeholder('Mantenimiento') },
       { path: 'categorias', ...placeholder('Categorías') },

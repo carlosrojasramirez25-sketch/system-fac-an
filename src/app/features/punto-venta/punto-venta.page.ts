@@ -15,7 +15,7 @@ interface CartItem { product: Product; qty: number; price: number; }
         <div class="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_150px]">
           <div class="sm:col-span-2 xl:col-span-1">
             <div class="relative">
-              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">{{ isFactura() ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}</span>
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">{{ isFactura() ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}</span>
               <input [ngModel]="docInput()" (ngModelChange)="onDocNumberChange($event)" (focus)="docFocused.set(true)" (blur)="hideDocOptions()" (keydown)="onDocKeydown($event)" [attr.placeholder]="isFactura() ? 'Ingresar RUC (11 dígitos)...' : 'Ingresar DNI (8 dígitos)...'" autocomplete="off" inputmode="numeric" [attr.maxlength]="docMaxLen()"
                 class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
               @if (docFocused() && docMatches().length > 0) {
@@ -34,7 +34,7 @@ interface CartItem { product: Product; qty: number; price: number; }
             }
           </div>
           <label class="relative block self-end">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Comprobante</span>
+            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Comprobante</span>
             <select [ngModel]="docType()" (ngModelChange)="docType.set($event); onDocTypeChange()" class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
               @for (td of docTypes(); track td.codigo) {
                 <option [value]="td.codigo">{{ td.descripcion }}</option>
@@ -42,37 +42,34 @@ interface CartItem { product: Product; qty: number; price: number; }
             </select>
           </label>
           <div class="relative self-end">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500">Serie</span>
+            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500">Serie</span>
             <div class="flex h-11 w-full items-center rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 text-sm font-semibold tracking-wide text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">{{ series() }}</div>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-4 rounded-xl border border-slate-100 bg-white px-3 pb-3 pt-4">
+          <div class="inline-flex h-11 items-center self-end rounded-xl border border-slate-200/80 bg-slate-50/60 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <button type="button" (click)="paymentType.set('contado')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'contado'" [class.text-white]="paymentType() === 'contado'" [class.shadow-sm]="paymentType() === 'contado'" [class.text-slate-600]="paymentType() !== 'contado'" [class.hover:text-slate-900]="paymentType() !== 'contado'">Contado</button>
+            <button type="button" (click)="paymentType.set('credito')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'credito'" [class.text-white]="paymentType() === 'credito'" [class.shadow-sm]="paymentType() === 'credito'" [class.text-slate-600]="paymentType() !== 'credito'" [class.hover:text-slate-900]="paymentType() !== 'credito'">Crédito</button>
+          </div>
           <label class="relative">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Tipo de pago</span>
-            <select [ngModel]="paymentType()" (ngModelChange)="paymentType.set($event)" class="peer h-11 w-[140px] rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
-              <option value="contado">Contado</option>
-              <option value="credito">Crédito</option>
-            </select>
-          </label>
-          <label class="relative">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Fecha de emisión</span>
+            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Fecha de emisión</span>
             <input type="date" [ngModel]="issueDate()" (ngModelChange)="issueDate.set($event)"
               class="peer h-11 min-w-[170px] rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
           </label>
         </div>
       </section>
 
-        <section class="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-sm sm:p-4 xl:col-start-1 xl:row-start-2 xl:min-h-0 xl:overflow-y-auto">
+        <section class="rounded-2xl border border-blue-100/80 bg-blue-50/40 p-3 shadow-sm sm:p-4 xl:col-start-1 xl:row-start-2 xl:min-h-0 xl:overflow-y-auto">
           <div class="flex flex-col gap-3 pt-1 sm:flex-row">
             <label class="relative flex-1">
-              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Buscar producto</span>
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Buscar producto</span>
               <svg class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
               <input [ngModel]="query()" (ngModelChange)="query.set($event)" type="text" placeholder="Nombre o código..."
                 class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white pl-10 pr-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
             </label>
             <label class="relative sm:w-[240px]">
-              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[11px] font-medium leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Categoría</span>
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Categoría</span>
               <select [ngModel]="category()" (ngModelChange)="category.set($event)" class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
                 <option value="Todos">Todas las categorías</option>
                 @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
@@ -82,7 +79,7 @@ interface CartItem { product: Product; qty: number; price: number; }
 
           <div class="mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]">
             @for (p of filtered(); track p.id) {
-              <button type="button" (click)="add(p)" class="group flex flex-col rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+              <button type="button" (click)="add(p)" class="group flex cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
                 <div class="flex items-start justify-between gap-2">
                   <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-700">
                     {{ p.name.slice(0,2).toUpperCase() }}
@@ -111,11 +108,11 @@ interface CartItem { product: Product; qty: number; price: number; }
           <div class="border-b border-slate-100 px-4 py-3">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <h2 class="m-0 text-[15px] font-bold text-slate-900">Ticket actual</h2>
+                <h2 class="m-0 text-[15px] font-bold text-slate-900">Venta actual</h2>
                 <p class="m-0 mt-0.5 text-xs text-slate-500">{{ count() }} artículo(s)</p>
               </div>
               @if (cart().length) {
-                <button type="button" (click)="clear()" class="text-xs font-semibold text-red-500 hover:text-red-600">Vaciar</button>
+                <button type="button" (click)="clear()" class="mr-14 text-xs font-semibold text-red-500 hover:text-red-600">Vaciar</button>
               }
             </div>
           </div>
@@ -132,7 +129,7 @@ interface CartItem { product: Product; qty: number; price: number; }
             } @else {
               <div class="w-max min-w-full space-y-2.5 pr-1">
                 @for (item of cart(); track item.product.id) {
-                  <div class="w-full rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-slate-300">
+                  <div class="w-full rounded-2xl border border-sky-100 bg-sky-50/70 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-sky-200 hover:bg-sky-50">
                     <div class="flex items-start justify-between gap-2">
                       <p class="m-0 min-w-[180px] max-w-[260px] pr-2 text-[13px] font-semibold leading-5 text-slate-800">{{ item.product.name }}</p>
                         <button type="button" (click)="remove(item.product.id)" class="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500" aria-label="Quitar">
@@ -142,13 +139,13 @@ interface CartItem { product: Product; qty: number; price: number; }
                       <div class="mt-2 pb-0.5">
                         <div class="flex items-end gap-3 pt-1.5 pr-1">
                           <label class="relative block w-[118px] shrink-0">
-                            <span class="pointer-events-none absolute left-2.5 top-0 z-[1] -translate-y-1/2 bg-white px-1 text-[10px] font-medium leading-none text-slate-500">Precio</span>
+                            <span class="pointer-events-none absolute left-2.5 top-0 z-[1] -translate-y-1/2 bg-white px-1 text-[10px] font-semibold uppercase tracking-[0.06em] leading-none text-slate-500">Precio</span>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">S/</span>
                             <input type="number" min="0" step="1" [ngModel]="item.price" (ngModelChange)="setPrice(item.product.id, $event)"
                               class="h-9 w-full rounded-xl border border-slate-200/80 bg-white pl-8 pr-2.5 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
                           </label>
                           <div class="relative shrink-0">
-                            <span class="pointer-events-none absolute left-1/2 top-0 z-[1] -translate-x-1/2 -translate-y-1/2 bg-white px-1 text-[10px] font-medium leading-none text-slate-500">Cant.</span>
+                            <span class="pointer-events-none absolute left-1/2 top-0 z-[1] -translate-x-1/2 -translate-y-1/2 bg-white px-1 text-[10px] font-semibold uppercase tracking-[0.06em] leading-none text-slate-500">Cant.</span>
                             <div class="inline-flex h-9 items-center rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                               <button type="button" (click)="dec(item.product.id)" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Disminuir">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M5 12h14"/></svg>
