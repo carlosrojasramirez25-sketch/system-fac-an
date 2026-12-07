@@ -1,9 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { MenuApi, MenuItem } from './menu.api';
+
+type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
 
 @Component({
   selector: 'app-main-layout',
@@ -15,31 +17,31 @@ import { MenuApi, MenuItem } from './menu.api';
       }
 
       <aside
-        class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-800/80 bg-slate-950 text-slate-200 shadow-[0_20px_50px_-20px_rgba(15,23,42,.8)] transition-[width,transform] duration-300 ease-out lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-blue-900/60 bg-blue-950 text-slate-200 shadow-[0_20px_50px_-20px_rgba(15,23,42,.45)] transition-[width,transform] duration-300 ease-out lg:translate-x-0"
         [class]="sidebarClass()">
 
-        <div class="flex h-[72px] items-center border-b border-white/6 px-4" [class.justify-between]="!collapsed()" [class.justify-center]="collapsed()">
+        <div class="flex h-[72px] items-center border-b border-white/10 px-4" [class.justify-between]="!collapsed()" [class.justify-center]="collapsed()">
           <div class="flex items-center gap-3 overflow-hidden">
             <div class="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(59,130,246,.9)]">
               FS
-              <span class="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400"></span>
+              <span class="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-blue-950 bg-emerald-400"></span>
             </div>
             @if (!collapsed()) {
               <div class="min-w-0">
                 <p class="m-0 truncate text-[15px] font-bold tracking-[-0.01em] text-white">Facturación</p>
-                <p class="m-0 truncate text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">System</p>
+                <p class="m-0 truncate text-[11px] font-medium uppercase tracking-[0.16em] text-blue-200/70">System</p>
               </div>
             }
           </div>
           @if (!collapsed()) {
-            <button type="button" (click)="toggleCollapse()" class="hidden h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-white lg:grid" aria-label="Ocultar menú">
+            <button type="button" (click)="toggleCollapse()" class="hidden h-8 w-8 place-items-center rounded-lg text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Ocultar menú">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
             </button>
           }
         </div>
 
         @if (collapsed()) {
-          <button type="button" (click)="toggleCollapse()" class="mx-auto mt-3 hidden h-9 w-9 place-items-center rounded-xl text-slate-400 transition hover:bg-white/8 hover:text-white lg:grid" aria-label="Mostrar menú">
+          <button type="button" (click)="toggleCollapse()" class="mx-auto mt-3 hidden h-9 w-9 place-items-center rounded-xl text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Mostrar menú">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
           </button>
         }
@@ -51,21 +53,21 @@ import { MenuApi, MenuItem } from './menu.api';
           <div class="space-y-1">
             @for (item of menu(); track item.code) {
               <a [routerLink]="item.route"
-                routerLinkActive="!bg-blue-600/15 !text-white shadow-[inset_0_0_0_1px_rgba(59,130,246,.25)]"
+                routerLinkActive="!bg-white/12 !text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.16)]"
                 [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
                 #rla="routerLinkActive"
                 (click)="mobileOpen.set(false)"
-                class="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-400 transition hover:bg-white/6 hover:text-slate-100"
+                class="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-blue-100/75 transition hover:bg-white/8 hover:text-white"
                 [class.justify-center]="collapsed()" [attr.title]="collapsed() ? item.label : null">
-                <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue-400 opacity-0 transition" [class.opacity-100]="rla.isActive"></span>
-                <svg class="h-[19px] w-[19px] shrink-0 transition" [class.text-blue-400]="rla.isActive" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icon(item)"/></svg>
+                <span class="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sky-300 opacity-0 transition" [class.opacity-100]="rla.isActive"></span>
+                <svg class="h-[19px] w-[19px] shrink-0 transition" [class.text-sky-300]="rla.isActive" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icon(item)"/></svg>
                 @if (!collapsed()) { <span class="truncate">{{ item.label }}</span> }
               </a>
               @if (!collapsed() && item.children?.length && rla.isActive) {
-                <div class="ml-4 space-y-1 border-l border-white/10 pl-3">
+                <div class="ml-4 space-y-1 border-l border-white/15 pl-3">
                   @for (child of item.children; track child.code) {
                     <a [routerLink]="child.route" routerLinkActive="!text-white !bg-white/8" (click)="mobileOpen.set(false)"
-                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-500 transition hover:bg-white/6 hover:text-slate-200">
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-blue-100/65 transition hover:bg-white/8 hover:text-white">
                       <span class="h-1.5 w-1.5 rounded-full bg-current opacity-60"></span>
                       <span class="truncate">{{ child.label }}</span>
                     </a>
@@ -76,15 +78,18 @@ import { MenuApi, MenuItem } from './menu.api';
           </div>
         </nav>
 
-        <div class="border-t border-white/6 p-3">
-          <div class="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/4" [class.justify-center]="collapsed()">
-            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-slate-600 to-slate-700 text-xs font-bold text-white ring-2 ring-white/10">{{ initials() }}</div>
+        <div class="border-t border-white/10 p-3">
+          <div class="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/6" [class.justify-center]="collapsed()">
+            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 text-xs font-bold text-white ring-2 ring-white/15">{{ initials() }}</div>
             @if (!collapsed()) {
               <div class="min-w-0 flex-1">
                 <p class="m-0 truncate text-sm font-semibold text-slate-100">{{ displayName() }}</p>
-                <p class="m-0 truncate text-xs text-slate-500">{{ user()?.email }}</p>
+                                <div class="mt-1 flex items-center gap-2">
+                  <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]" [class]="planBadgeClass()">{{ planLabel() }}</span>
+                  <button type="button" (click)="cyclePlanMode()" class="text-[10px] font-medium text-blue-200/55 transition hover:text-white" title="Cambiar modo">Cambiar</button>
+                </div>
               </div>
-              <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-red-500/10 hover:text-red-400" title="Cerrar sesión">
+              <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-blue-200/60 transition hover:bg-red-500/10 hover:text-red-300" title="Cerrar sesión">
                 <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3.25h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21.25h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
               </button>
             }
@@ -111,6 +116,27 @@ export class MainLayoutComponent {
   readonly user = this.auth.user;
   readonly menu = toSignal(this.menuApi.getMenu().pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
 
+  readonly planMode = signal<PlanMode>(this.readPlanMode());
+  readonly planLabel = computed(() => {
+    const m = this.planMode();
+    return m === 'TRIAL' ? 'Trial' : m === 'BASICO' ? 'B�sico' : m === 'INTERMEDIO' ? 'Intermedio' : 'Corporativo';
+  });
+  readonly planBadgeClass = computed(() => {
+    switch (this.planMode()) {
+      case 'TRIAL': return 'bg-amber-400/15 text-amber-200 ring-1 ring-amber-300/25';
+      case 'BASICO': return 'bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25';
+      case 'INTERMEDIO': return 'bg-violet-400/15 text-violet-200 ring-1 ring-violet-300/25';
+      case 'CORPORATIVO': return 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/25';
+    }
+  });
+
+  constructor() {
+    effect(() => {
+      const key = this.planStorageKey();
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, this.planMode());
+    });
+  }
+
   private readonly icons: Record<string, string> = {
     dashboard: 'm2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
     'punto-venta': 'M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3',
@@ -125,11 +151,11 @@ export class MainLayoutComponent {
   };
 
   readonly sidebarClass = computed(() => {
-    const base = this.collapsed() ? 'lg:w-[76px]' : 'lg:w-[260px]';
-    const mobile = this.mobileOpen() ? 'translate-x-0 w-[260px]' : '-translate-x-full w-[260px]';
+    const base = this.collapsed() ? 'lg:w-[72px]' : 'lg:w-[216px]';
+    const mobile = this.mobileOpen() ? 'translate-x-0 w-[216px]' : '-translate-x-full w-[216px]';
     return `${base} ${mobile}`;
   });
-  readonly contentMargin = computed(() => this.collapsed() ? 'lg:ml-[76px]' : 'lg:ml-[260px]');
+  readonly contentMargin = computed(() => this.collapsed() ? 'lg:ml-[72px]' : 'lg:ml-[216px]');
   readonly displayName = computed(() => {
     const u = this.user(); if (!u) return '';
     return [u.nombre, u.apellido_paterno].filter(Boolean).join(' ').trim() || u.email;
@@ -143,4 +169,24 @@ export class MainLayoutComponent {
   toggleCollapse(): void { this.collapsed.update((v) => !v); }
   toggleMobile(): void { this.mobileOpen.update((v) => !v); }
   logout(): void { this.auth.logout(); }
+
+  cyclePlanMode(): void {
+    const modes: PlanMode[] = ['TRIAL', 'BASICO', 'INTERMEDIO', 'CORPORATIVO'];
+    const idx = modes.indexOf(this.planMode());
+    this.planMode.set(modes[(idx + 1) % modes.length]);
+  }
+
+  private planStorageKey(): string {
+    const u = this.user();
+    return `fs_plan_mode:${u?.tenantId ?? 'anon'}:${u?.id ?? 'user'}`;
+  }
+
+  private readPlanMode(): PlanMode {
+    try {
+      if (typeof localStorage === 'undefined') return 'TRIAL';
+      const raw = localStorage.getItem(this.planStorageKey());
+      if (raw === 'BASICO' || raw === 'INTERMEDIO' || raw === 'CORPORATIVO' || raw === 'TRIAL') return raw;
+    } catch { /* ignore */ }
+    return 'TRIAL';
+  }
 }
