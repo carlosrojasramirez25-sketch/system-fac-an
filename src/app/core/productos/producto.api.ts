@@ -10,11 +10,21 @@ export interface Producto {
   producto_concepto_id?: string | null;
   unidad_codigo: string;
   codigo?: string | null;
+  codigo_sunat?: string | null;
   descripcion: string;
   tipo: 'BIEN' | 'SERVICIO';
+  moneda: string;
   precio_venta: string | number | null;
+  precio_incluye_igv: boolean;
+  costo?: string | number | null;
+  peso?: string | number | null;
+  afectacion_igv: string;
+  controla_stock: boolean;
   activo: boolean;
   categoria?: { id: string; nombre: string } | null;
+  marca?: { id: string; nombre: string } | null;
+  concepto?: { id: string; codigo: string; nombre: string } | null;
+  unidad?: { codigo: string; nombre: string } | null;
 }
 
 export interface ProductoListResponse {
@@ -27,15 +37,29 @@ export interface ProductoFilter {
   limit?: number;
   search?: string;
   categoria_id?: number | string;
+  marca_id?: number | string;
+  producto_concepto_id?: number | string;
+  tipo?: 'BIEN' | 'SERVICIO';
   activo?: boolean;
 }
 
 export interface CreateProductoPayload {
   descripcion: string;
-  precio_venta?: number;
+  codigo?: string;
+  codigo_sunat?: string;
+  imagen_url?: string;
   categoria_id?: number;
-  tipo?: 'BIEN' | 'SERVICIO';
+  marca_id?: number;
+  producto_concepto_id?: number;
   unidad_codigo?: string;
+  tipo?: 'BIEN' | 'SERVICIO';
+  moneda?: string;
+  precio_venta?: number;
+  precio_incluye_igv?: boolean;
+  costo?: number;
+  peso?: number;
+  afectacion_igv?: string;
+  controla_stock?: boolean;
   activo?: boolean;
 }
 
@@ -50,11 +74,20 @@ export class ProductoApi {
     if (filter.limit) params = params.set('limit', filter.limit);
     if (filter.search?.trim()) params = params.set('search', filter.search.trim());
     if (filter.categoria_id !== undefined && filter.categoria_id !== '') params = params.set('categoria_id', String(filter.categoria_id));
+    if (filter.marca_id !== undefined && filter.marca_id !== '') params = params.set('marca_id', String(filter.marca_id));
+    if (filter.producto_concepto_id !== undefined && filter.producto_concepto_id !== '') params = params.set('producto_concepto_id', String(filter.producto_concepto_id));
+    if (filter.tipo) params = params.set('tipo', filter.tipo);
     if (filter.activo !== undefined) params = params.set('activo', String(filter.activo));
     return this.http.get<ProductoListResponse>(this.baseUrl, { params });
   }
 
   create(payload: CreateProductoPayload): Observable<Producto> {
     return this.http.post<Producto>(this.baseUrl, payload);
+  }
+
+  uploadImage(file: File): Observable<{ url: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ url: string }>(`${this.baseUrl}/upload-image`, form);
   }
 }
