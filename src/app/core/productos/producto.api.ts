@@ -12,7 +12,8 @@ export interface Producto {
   codigo?: string | null;
   codigo_sunat?: string | null;
   descripcion: string;
-  tipo: 'BIEN' | 'SERVICIO';
+  imagen_url?: string | null;
+  tipo: 'PRODUCTO' | 'SERVICIO';
   moneda: string;
   precio_venta: string | number | null;
   precio_incluye_igv: boolean;
@@ -39,7 +40,7 @@ export interface ProductoFilter {
   categoria_id?: number | string;
   marca_id?: number | string;
   producto_concepto_id?: number | string;
-  tipo?: 'BIEN' | 'SERVICIO';
+  tipo?: 'PRODUCTO' | 'SERVICIO';
   activo?: boolean;
 }
 
@@ -52,7 +53,7 @@ export interface CreateProductoPayload {
   marca_id?: number;
   producto_concepto_id?: number;
   unidad_codigo?: string;
-  tipo?: 'BIEN' | 'SERVICIO';
+  tipo?: 'PRODUCTO' | 'SERVICIO';
   moneda?: string;
   precio_venta?: number;
   precio_incluye_igv?: boolean;
@@ -62,6 +63,8 @@ export interface CreateProductoPayload {
   controla_stock?: boolean;
   activo?: boolean;
 }
+
+export type UpdateProductoPayload = Partial<CreateProductoPayload>;
 
 @Injectable({ providedIn: 'root' })
 export class ProductoApi {
@@ -83,6 +86,10 @@ export class ProductoApi {
 
   create(payload: CreateProductoPayload): Observable<Producto> {
     return this.http.post<Producto>(this.baseUrl, payload);
+  }
+
+  update(id: string, payload: UpdateProductoPayload): Observable<Producto> {
+    return this.http.patch<Producto>(`${this.baseUrl}/${id}`, payload);
   }
 
   uploadImage(file: File): Observable<{ url: string }> {

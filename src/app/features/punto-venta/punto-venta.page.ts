@@ -2,8 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-documento.api';
+import { ProductoApi, type Producto } from '../../core/productos/producto.api';
+import { CategoriaApi, type Categoria } from '../../core/categorias/categoria.api';
+import { environment } from '../../../environments/environment';
 
-interface Product { id: number; name: string; price: number; category: string; stock: number; }
+interface Product { id: string; name: string; price: number; category: string; categoryId: string | null; imageUrl: string | null; }
 interface CartItem { product: Product; qty: number; price: number; }
 
 @Component({
@@ -12,7 +15,7 @@ interface CartItem { product: Product; qty: number; price: number; }
   template: `
     <div class="grid gap-3 xl:h-[calc(100dvh-2.5rem)] xl:grid-cols-[minmax(0,1fr)_auto] xl:grid-rows-[auto_minmax(0,1fr)] xl:overflow-hidden">
       <section class="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-sm xl:col-start-1 xl:row-start-1">
-        <div class="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_150px]">
+        <div class="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_150px_auto]">
           <div class="sm:col-span-2 xl:col-span-1">
             <div class="relative">
               <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">{{ isFactura() ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}</span>
@@ -50,44 +53,59 @@ interface CartItem { product: Product; qty: number; price: number; }
         <div class="flex flex-wrap items-center gap-x-4 gap-y-4 rounded-xl border border-slate-100 bg-white px-3 pb-3 pt-4">
           <div class="inline-flex h-11 items-center self-end rounded-xl border border-slate-200/80 bg-slate-50/60 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <button type="button" (click)="paymentType.set('contado')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'contado'" [class.text-white]="paymentType() === 'contado'" [class.shadow-sm]="paymentType() === 'contado'" [class.text-slate-600]="paymentType() !== 'contado'" [class.hover:text-slate-900]="paymentType() !== 'contado'">Contado</button>
-            <button type="button" (click)="paymentType.set('credito')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'credito'" [class.text-white]="paymentType() === 'credito'" [class.shadow-sm]="paymentType() === 'credito'" [class.text-slate-600]="paymentType() !== 'credito'" [class.hover:text-slate-900]="paymentType() !== 'credito'">Crédito</button>
+            <button type="button" (click)="paymentType.set('credito')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'credito'" [class.text-white]="paymentType() === 'credito'" [class.shadow-sm]="paymentType() === 'credito'" [class.text-slate-600]="paymentType() !== 'credito'" [class.hover:text-slate-900]="paymentType() !== 'credito'">Cr?dito</button>
           </div>
           <label class="relative">
             <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Fecha de emisión</span>
             <input type="date" [ngModel]="issueDate()" (ngModelChange)="issueDate.set($event)"
               class="peer h-11 min-w-[170px] rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
           </label>
+
+          <label class="relative">
+            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Descuento</span>
+            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">S/</span>
+            <input #discInput type="text" inputmode="decimal" [value]="discount() ? formatMoneyStr(discount()) : ''" (blur)="setDiscount($any($event.target).value); discInput.value = discount() ? formatMoneyStr(discount()) : ''" placeholder="0.00"
+              class="peer h-11 w-[140px] rounded-xl border border-slate-200/80 bg-white pl-9 pr-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
+          </label>
+          <button type="button" class="inline-flex h-11 items-center justify-center gap-2 self-end whitespace-nowrap sm:ml-auto rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(5,150,105,.85)] transition hover:bg-emerald-700">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21C7.043 21 4.862 20.355 3 19.234Z"/></svg>
+            Registrar cliente
+          </button>
         </div>
       </section>
 
         <section class="rounded-2xl border border-blue-100/80 bg-blue-50/40 p-3 shadow-sm sm:p-4 xl:col-start-1 xl:row-start-2 xl:min-h-0 xl:overflow-y-auto">
-          <div class="flex flex-col gap-3 pt-1 sm:flex-row">
+          <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end">
             <label class="relative flex-1">
               <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Buscar producto</span>
               <svg class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
-              <input [ngModel]="query()" (ngModelChange)="query.set($event)" type="text" placeholder="Nombre o código..."
+              <input [ngModel]="query()" (ngModelChange)="query.set($event)" type="text" placeholder="Nombre o c?digo..."
                 class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white pl-10 pr-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
             </label>
             <label class="relative sm:w-[240px]">
-              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Categoría</span>
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Categor?a</span>
               <select [ngModel]="category()" (ngModelChange)="category.set($event)" class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
-                <option value="Todos">Todas las categorías</option>
-                @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+                <option value="Todos">Todas las categor?as</option>
+                @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
               </select>
             </label>
+            <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] transition hover:bg-blue-700">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              Crear producto
+            </button>
           </div>
 
           <div class="mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]">
             @for (p of filtered(); track p.id) {
               <button type="button" (click)="add(p)" class="group flex cursor-pointer flex-col rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-700">
-                    {{ p.name.slice(0,2).toUpperCase() }}
+                  <div class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-700">
+                    @if (p.imageUrl) { <img [src]="p.imageUrl" [alt]="p.name" class="h-full w-full object-cover" /> }
+                    @else { {{ p.name.slice(0,2).toUpperCase() }} }
                   </div>
-                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">{{ p.stock }} und</span>
+                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">{{ p.category || 'Sin categor?a' }}</span>
                 </div>
                 <p class="m-0 mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-slate-900">{{ p.name }}</p>
-                <p class="m-0 mt-0.5 text-[11px] text-slate-500">{{ p.category }}</p>
                 <div class="mt-3 flex items-center justify-between">
                   <span class="text-[15px] font-extrabold text-slate-900">S/ {{ p.price | number:'1.2-2' }}</span>
                   <span class="grid h-7 w-7 place-items-center rounded-md bg-blue-600 text-white shadow-sm transition group-hover:bg-blue-700">
@@ -96,7 +114,9 @@ interface CartItem { product: Product; qty: number; price: number; }
                 </div>
               </button>
             } @empty {
-              <div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center text-sm text-slate-500">No se encontraron productos.</div>
+              <div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center text-sm text-slate-500">
+                {{ loadingProducts() ? 'Cargando productos...' : 'No se encontraron productos.' }}
+              </div>
             }
           </div>
         </section>
@@ -141,8 +161,8 @@ interface CartItem { product: Product; qty: number; price: number; }
                           <label class="relative block w-[118px] shrink-0">
                             <span class="pointer-events-none absolute left-2.5 top-0 z-[1] -translate-y-1/2 bg-white px-1 text-[10px] font-semibold uppercase tracking-[0.06em] leading-none text-slate-500">Precio</span>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">S/</span>
-                            <input type="number" min="0" step="1" [ngModel]="item.price" (ngModelChange)="setPrice(item.product.id, $event)"
-                              class="h-9 w-full rounded-xl border border-slate-200/80 bg-white pl-8 pr-2.5 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
+                            <input #priceInput type="text" inputmode="decimal" [value]="formatMoneyStr(item.price)" (blur)="setPrice(item.product.id, $any($event.target).value); priceInput.value = formatMoneyStr(item.price)"
+                              class="h-9 w-full rounded-xl border border-slate-200/80 bg-white pl-8 pr-2.5 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
                           </label>
                           <div class="relative shrink-0">
                             <span class="pointer-events-none absolute left-1/2 top-0 z-[1] -translate-x-1/2 -translate-y-1/2 bg-white px-1 text-[10px] font-semibold uppercase tracking-[0.06em] leading-none text-slate-500">Cant.</span>
@@ -171,6 +191,7 @@ interface CartItem { product: Product; qty: number; price: number; }
           <div class="border-t border-slate-100 px-4 py-3">
             <div class="space-y-1.5 text-sm">
               <div class="flex justify-between text-slate-500"><span>Subtotal</span><span>S/ {{ subtotal() | number:'1.2-2' }}</span></div>
+              <div class="flex justify-between font-medium text-red-600"><span>Descuento</span><span>- S/ {{ discountAmount() | number:'1.2-2' }}</span></div>
               <div class="flex justify-between text-slate-500"><span>IGV (18%)</span><span>S/ {{ igv() | number:'1.2-2' }}</span></div>
               <div class="mt-1 flex items-center justify-between border-t border-slate-200 pt-3"><span class="text-base font-bold text-slate-800">Total</span><span class="text-2xl font-extrabold tracking-[-0.02em] text-slate-900">S/ {{ total() | number:'1.2-2' }}</span></div>
             </div>
@@ -185,10 +206,15 @@ interface CartItem { product: Product; qty: number; price: number; }
 })
 export class PuntoVentaPage {
   private readonly tipoDocumentoApi = inject(TipoDocumentoApi);
+  private readonly productoApi = inject(ProductoApi);
+  private readonly categoriaApi = inject(CategoriaApi);
 
   readonly query = signal('');
   readonly category = signal('Todos');
   readonly cart = signal<CartItem[]>([]);
+  readonly products = signal<Product[]>([]);
+  readonly categories = signal<Categoria[]>([]);
+  readonly loadingProducts = signal(false);
   readonly ticketWidth = signal(420);
   private resizingTicket = false;
   private resizeStartX = 0;
@@ -250,6 +276,33 @@ export class PuntoVentaPage {
         }
       },
     });
+    this.categoriaApi.list().subscribe({ next: (rows) => this.categories.set(rows.filter((c) => c.activo)) });
+    this.loadProducts();
+  }
+
+  loadProducts(): void {
+    this.loadingProducts.set(true);
+    this.productoApi.list({ page: 1, limit: 100, activo: true }).subscribe({
+      next: (res) => {
+        this.products.set(res.data.map((p) => ({
+          id: String(p.id),
+          name: p.descripcion,
+          price: Number(p.precio_venta ?? 0),
+          category: p.categoria?.nombre ?? '',
+          categoryId: p.categoria?.id ? String(p.categoria.id) : (p.categoria_id ? String(p.categoria_id) : null),
+          imageUrl: this.imgUrl(p.imagen_url),
+        })));
+        this.loadingProducts.set(false);
+      },
+      error: () => { this.products.set([]); this.loadingProducts.set(false); },
+    });
+  }
+
+  imgUrl(url: string | null | undefined): string | null {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    const base = environment.apiUrl.replace(/\/api\/?$/, '');
+    return base + url;
   }
 
   startTicketResize(event: MouseEvent): void {
@@ -334,27 +387,17 @@ export class PuntoVentaPage {
     setTimeout(() => this.docFocused.set(false), 120);
   }
 
-  readonly products: Product[] = [
-    { id: 1, name: 'Coca Cola 500ml', price: 3.5, category: 'Bebidas', stock: 48 },
-    { id: 2, name: 'Agua San Luis 625ml', price: 2, category: 'Bebidas', stock: 60 },
-    { id: 3, name: 'Galleta Oreo', price: 2.5, category: 'Snacks', stock: 35 },
-    { id: 4, name: 'Papas Lays Clásicas', price: 5, category: 'Snacks', stock: 22 },
-    { id: 5, name: 'Arroz Costeño 1kg', price: 6.8, category: 'Abarrotes', stock: 40 },
-    { id: 6, name: 'Aceite Primor 1L', price: 12.5, category: 'Abarrotes', stock: 18 },
-    { id: 7, name: 'Detergente Ariel 500g', price: 9.9, category: 'Limpieza', stock: 25 },
-    { id: 8, name: 'Lejía Clorox 1L', price: 4.2, category: 'Limpieza', stock: 30 },
-    { id: 9, name: 'Yogurt Gloria 1L', price: 7.5, category: 'Lácteos', stock: 15 },
-  ];
-  readonly categories = ['Bebidas', 'Snacks', 'Abarrotes', 'Limpieza', 'Lácteos'];
-
   readonly filtered = computed(() => {
     const q = this.query().toLowerCase().trim();
     const c = this.category();
-    return this.products.filter((p) => (c === 'Todos' || p.category === c) && (!q || p.name.toLowerCase().includes(q)));
+    return this.products().filter((p) => (c === 'Todos' || p.categoryId === c) && (!q || p.name.toLowerCase().includes(q)));
   });
   readonly subtotal = computed(() => this.cart().reduce((s, i) => s + i.price * i.qty, 0));
-  readonly igv = computed(() => +(this.subtotal() * 0.18).toFixed(2));
-  readonly total = computed(() => +(this.subtotal() + this.igv()).toFixed(2));
+  readonly discount = signal(0);
+  readonly discountAmount = computed(() => Math.min(this.subtotal(), Math.max(0, Number(this.discount()) || 0)));
+  readonly taxable = computed(() => +(this.subtotal() - this.discountAmount()).toFixed(2));
+  readonly igv = computed(() => +(this.taxable() * 0.18).toFixed(2));
+  readonly total = computed(() => +(this.taxable() + this.igv()).toFixed(2));
   readonly count = computed(() => this.cart().reduce((s, i) => s + i.qty, 0));
 
   add(product: Product): void {
@@ -362,13 +405,23 @@ export class PuntoVentaPage {
     const found = items.find((i) => i.product.id === product.id);
     this.cart.set(found ? items.map((i) => i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i) : [...items, { product, qty: 1, price: product.price }]);
   }
-  inc(id: number): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty + 1 } : i)); }
-  dec(id: number): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)); }
-  remove(id: number): void { this.cart.update((items) => items.filter((i) => i.product.id !== id)); }
+  inc(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty + 1 } : i)); }
+  dec(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)); }
+  remove(id: string): void { this.cart.update((items) => items.filter((i) => i.product.id !== id)); }
   clear(): void { this.cart.set([]); }
-  setPrice(id: number, value: number | string): void {
+  setPrice(id: string, value: number | string): void {
     const price = Math.max(0, Number(value) || 0);
     this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, price } : i));
+  }
+
+  setDiscount(value: number | string): void {
+    this.discount.set(Math.max(0, Number(value) || 0));
+  }
+
+  formatMoneyStr(value: number | string | null | undefined): string {
+    const n = Number(value ?? 0);
+    const v = Math.max(0, Number.isFinite(n) ? n : 0);
+    return v.toFixed(2);
   }
 }
 
