@@ -65,7 +65,7 @@ import { environment } from '../../../environments/environment';
       </div>
 
       <section class="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
-        <div class="flex border-b border-slate-300 bg-white px-4">
+        <div class="flex items-center border-b border-slate-300 bg-white px-4">
           <button type="button" (click)="setTipoFilter('PRODUCTO')" class="-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-3 text-[13px] font-semibold transition" [class]="tipoFilter() === 'PRODUCTO' ? 'border-[#714B67] text-[#714B67]' : 'border-transparent text-slate-500 hover:text-slate-800'">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg>
             Productos
@@ -76,6 +76,16 @@ import { environment } from '../../../environments/environment';
             Servicios
             <span class="rounded-full px-2 py-0.5 text-[11px]" [class]="tipoFilter() === 'SERVICIO' ? 'bg-[#714B67]/10 text-[#714B67]' : 'bg-slate-100 text-slate-500'">{{ tipoFilter() === 'SERVICIO' ? total() : '' }}</span>
           </button>
+          <div class="ml-auto flex items-center gap-2 py-1.5">
+            @if (importResult()) {
+              <span class="hidden text-[12px] text-slate-500 sm:inline">{{ importResult() }}</span>
+            }
+            <label class="inline-flex h-8 cursor-pointer items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-400" [class.opacity-60]="importing()" [class.pointer-events-none]="importing()">
+              <input type="file" accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" (change)="onImportFile($event)" [disabled]="importing()" />
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+              {{ importing() ? 'Importando...' : 'Importar' }}
+            </label>
+          </div>
         </div>
 
         <div class="flex flex-col gap-3 border-b border-slate-300 bg-[#f8f9fa] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -399,6 +409,8 @@ export class ProductosPage {
   readonly showCreate = signal(false);
   readonly saving = signal(false);
   readonly createError = signal('');
+  readonly importing = signal(false);
+  readonly importResult = signal('');
   readonly activosCount = signal(0);
   readonly inactivosCount = signal(0);
   readonly valorizacionTotal = signal(0);
@@ -525,6 +537,128 @@ export class ProductosPage {
   onWindowResize(): void { this.closeContextMenu(); }
   @HostListener('document:keydown.escape')
   onEscape(): void { this.closeContextMenu(); }
+
+  async onImportFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.importing.set(true);
+    this.importResult.set('');
+    this.createError.set('');
+    try {
+      const rows = await this.readImportRows(file);
+      if (rows.length < 2) throw new Error('El archivo no tiene datos.');
+      const headers = rows[0].map((h) => this.norm(h));
+      const items = rows.slice(1).filter((r) => r.some((c) => String(c ?? '').trim() !== ''));
+      if (!items.length) throw new Error('El archivo no tiene filas para importar.');
+
+      let ok = 0;
+      let fail = 0;
+      for (const row of items) {
+        const raw = (name: string) => {
+          const i = headers.indexOf(this.norm(name));
+          return i >= 0 ? String(row[i] ?? '').trim() : '';
+        };
+        const rawAny = (...names: string[]) => {
+          for (const n of names) { const v = raw(n); if (v) return v; }
+          return '';
+        };
+        const descripcion = rawAny('descripcion', 'nombre', 'producto', 'servicio', 'name');
+        if (!descripcion) { fail++; continue; }
+        const tipoRaw = rawAny('tipo', 'type').toUpperCase();
+        const tipo = tipoRaw === 'SERVICIO' ? 'SERVICIO' : tipoRaw === 'PRODUCTO' ? 'PRODUCTO' : this.tipoFilter();
+        const monedaRaw = rawAny('moneda', 'currency').toUpperCase();
+        const payload = {
+          descripcion,
+          codigo: rawAny('codigo', 'sku', 'cod') || undefined,
+          codigo_sunat: rawAny('codigo_sunat', 'cod_sunat', 'sunat') || undefined,
+          unidad_codigo: rawAny('unidad', 'unidad_codigo', 'und') || 'NIU',
+          tipo: tipo as 'PRODUCTO' | 'SERVICIO',
+          moneda: (monedaRaw === 'USD' ? 'USD' : 'PEN') as 'PEN' | 'USD',
+          precio_venta: this.num(rawAny('precio_venta', 'precio', 'price', 'pvp')),
+          costo: this.num(rawAny('costo', 'cost')),
+          afecta_igv: undefined,
+          afectacion_igv: rawAny('afectacion_igv', 'igv') || 'GRAVADO',
+          precio_incluye_igv: this.parseBool(rawAny('precio_incluye_igv', 'incluye_igv'), true),
+          controla_stock: this.parseBool(rawAny('controla_stock', 'stock_control'), false),
+          activo: this.parseBool(rawAny('activo', 'estado'), true),
+        };
+        try {
+          await new Promise<void>((resolve, reject) => {
+            this.productoApi.create(payload).subscribe({ next: () => resolve(), error: (e) => reject(e) });
+          });
+          ok++;
+        } catch {
+          fail++;
+        }
+      }
+      this.importResult.set(`Importados: ${ok}${fail ? ` · Errores: ${fail}` : ''}`);
+      this.page.set(1);
+      this.load();
+    } catch (e: any) {
+      this.importResult.set(e?.message || 'No se pudo importar el archivo.');
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  private async readImportRows(file: File): Promise<string[][]> {
+    const name = file.name.toLowerCase();
+    const isExcel = name.endsWith('.xlsx') || name.endsWith('.xls');
+    if (isExcel) {
+      const XLSX = await import('xlsx');
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const sheetName = wb.SheetNames[0];
+      if (!sheetName) return [];
+      const sheet = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false }) as unknown[][];
+      return rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '')) : []));
+    }
+    const text = await file.text();
+    return this.parseCsv(text);
+  }
+
+  private parseCsv(text: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cur = '';
+    let inQuotes = false;
+    const src = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const firstLine = src.split('\n').find((l) => l.trim().length) || '';
+    const comma = (firstLine.match(/,/g) || []).length;
+    const semi = (firstLine.match(/;/g) || []).length;
+    const delim = semi > comma ? ';' : ',';
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      const next = src[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cur += '"'; i++; }
+        else if (ch === '"') { inQuotes = false; }
+        else { cur += ch; }
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === delim) { row.push(cur); cur = ''; }
+        else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+        else { cur += ch; }
+      }
+    }
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  private norm(v: string): string {
+    return (v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
+  }
+
+  private parseBool(v: string, def: boolean): boolean {
+    const s = this.norm(v);
+    if (!s) return def;
+    if (['1', 'si', 's', 'true', 'activo', 'yes', 'y'].includes(s)) return true;
+    if (['0', 'no', 'n', 'false', 'inactivo'].includes(s)) return false;
+    return def;
+  }
 
   editProducto(producto: Producto): void {
     this.editingProducto.set(producto);
