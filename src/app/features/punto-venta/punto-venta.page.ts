@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-documento.api';
@@ -14,7 +14,7 @@ interface CartItem { product: Product; qty: number; price: number; }
   imports: [FormsModule, DecimalPipe],
   template: `
     <div class="grid gap-3 xl:h-[calc(100dvh-2.5rem)] xl:grid-cols-[minmax(0,1fr)_auto] xl:grid-rows-[auto_minmax(0,1fr)] xl:overflow-hidden">
-      <section class="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-sm xl:col-start-1 xl:row-start-1">
+      <section class="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-sm xl:col-start-1 xl:row-start-1" (contextmenu)="openPosFieldsMenu($event)">
         <div class="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_150px_auto]">
           <div class="sm:col-span-2 xl:col-span-1">
             <div class="relative">
@@ -36,41 +36,53 @@ interface CartItem { product: Product; qty: number; price: number; }
               <span class="mt-1.5 block px-1 text-[11px] text-amber-600">Debe tener {{ docMaxLen() }} dígitos.</span>
             }
           </div>
-          <label class="relative block self-end">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Comprobante</span>
-            <select [ngModel]="docType()" (ngModelChange)="docType.set($event); onDocTypeChange()" class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
-              @for (td of docTypes(); track td.codigo) {
-                <option [value]="td.codigo">{{ td.descripcion }}</option>
-              }
-            </select>
-          </label>
-          <div class="relative self-end">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500">Serie</span>
-            <div class="flex h-11 w-full items-center rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 text-sm font-semibold tracking-wide text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">{{ series() }}</div>
-          </div>
+          @if (showDocType()) {
+            <label class="relative block self-end">
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Comprobante</span>
+              <select [ngModel]="docType()" (ngModelChange)="docType.set($event); onDocTypeChange()" class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]">
+                @for (td of docTypes(); track td.codigo) {
+                  <option [value]="td.codigo">{{ td.descripcion }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (showSeries()) {
+            <div class="relative self-end">
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500">Serie</span>
+              <div class="flex h-11 w-full items-center rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 text-sm font-semibold tracking-wide text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">{{ series() }}</div>
+            </div>
+          }
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-4 rounded-xl border border-slate-100 bg-white px-3 pb-3 pt-4">
-          <div class="inline-flex h-11 items-center self-end rounded-xl border border-slate-200/80 bg-slate-50/60 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <button type="button" (click)="paymentType.set('contado')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'contado'" [class.text-white]="paymentType() === 'contado'" [class.shadow-sm]="paymentType() === 'contado'" [class.text-slate-600]="paymentType() !== 'contado'" [class.hover:text-slate-900]="paymentType() !== 'contado'">Contado</button>
-            <button type="button" (click)="paymentType.set('credito')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'credito'" [class.text-white]="paymentType() === 'credito'" [class.shadow-sm]="paymentType() === 'credito'" [class.text-slate-600]="paymentType() !== 'credito'" [class.hover:text-slate-900]="paymentType() !== 'credito'">Cr?dito</button>
-          </div>
-          <label class="relative">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Fecha de emisión</span>
-            <input type="date" [ngModel]="issueDate()" (ngModelChange)="issueDate.set($event)"
-              class="peer h-11 min-w-[170px] rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
-          </label>
+          @if (showPaymentType()) {
+            <div class="inline-flex h-11 items-center self-end rounded-xl border border-slate-200/80 bg-slate-50/60 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <button type="button" (click)="paymentType.set('contado')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'contado'" [class.text-white]="paymentType() === 'contado'" [class.shadow-sm]="paymentType() === 'contado'" [class.text-slate-600]="paymentType() !== 'contado'" [class.hover:text-slate-900]="paymentType() !== 'contado'">Contado</button>
+              <button type="button" (click)="paymentType.set('credito')" class="inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold transition" [class.bg-blue-600]="paymentType() === 'credito'" [class.text-white]="paymentType() === 'credito'" [class.shadow-sm]="paymentType() === 'credito'" [class.text-slate-600]="paymentType() !== 'credito'" [class.hover:text-slate-900]="paymentType() !== 'credito'">Cr?dito</button>
+            </div>
+          }
+          @if (showIssueDate()) {
+            <label class="relative">
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Fecha de emisi?n</span>
+              <input type="date" [ngModel]="issueDate()" (ngModelChange)="issueDate.set($event)"
+                class="peer h-11 min-w-[170px] rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
+            </label>
+          }
 
-          <label class="relative">
-            <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Descuento</span>
-            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">S/</span>
-            <input #discInput type="text" inputmode="decimal" [value]="discount() ? formatMoneyStr(discount()) : ''" (blur)="setDiscount($any($event.target).value); discInput.value = discount() ? formatMoneyStr(discount()) : ''" placeholder="0.00"
-              class="peer h-11 w-[140px] rounded-xl border border-slate-200/80 bg-white pl-9 pr-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
-          </label>
-          <button type="button" class="inline-flex h-11 items-center justify-center gap-2 self-end whitespace-nowrap sm:ml-auto rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(5,150,105,.85)] transition hover:bg-emerald-700">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21C7.043 21 4.862 20.355 3 19.234Z"/></svg>
-            Registrar cliente
-          </button>
+          @if (showDiscount()) {
+            <label class="relative">
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">Descuento</span>
+              <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">S/</span>
+              <input #discInput type="text" inputmode="decimal" [value]="discount() ? formatMoneyStr(discount()) : ''" (blur)="setDiscount($any($event.target).value); discInput.value = discount() ? formatMoneyStr(discount()) : ''" placeholder="0.00"
+                class="peer h-11 w-[140px] rounded-xl border border-slate-200/80 bg-white pl-9 pr-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
+            </label>
+          }
+          @if (showRegisterClient()) {
+            <button type="button" class="inline-flex h-11 items-center justify-center gap-2 self-end whitespace-nowrap sm:ml-auto rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(5,150,105,.85)] transition hover:bg-emerald-700">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21C7.043 21 4.862 20.355 3 19.234Z"/></svg>
+              Registrar cliente
+            </button>
+          }
         </div>
       </section>
 
@@ -201,6 +213,18 @@ interface CartItem { product: Product; qty: number; price: number; }
             </button>
           </div>
         </aside>
+    @if (posFieldsMenu(); as menu) {
+      <div class="fixed inset-0 z-40" (click)="closePosFieldsMenu()" (contextmenu)="$event.preventDefault(); closePosFieldsMenu()"></div>
+      <div class="fixed z-50 min-w-[220px] rounded-md border border-slate-300 bg-white py-1 shadow-xl" [style.left.px]="menu.x" [style.top.px]="menu.y" (click)="$event.stopPropagation()">
+        <div class="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Mostrar campos</div>
+        <button type="button" (click)="togglePosField('showDocType')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Comprobante</span><span class="text-xs text-emerald-600">{{ showDocType() ? '?' : '' }}</span></button>
+        <button type="button" (click)="togglePosField('showSeries')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Serie</span><span class="text-xs text-emerald-600">{{ showSeries() ? '?' : '' }}</span></button>
+        <button type="button" (click)="togglePosField('showPaymentType')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Contado / Cr?dito</span><span class="text-xs text-emerald-600">{{ showPaymentType() ? '?' : '' }}</span></button>
+        <button type="button" (click)="togglePosField('showIssueDate')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Fecha de emisi?n</span><span class="text-xs text-emerald-600">{{ showIssueDate() ? '?' : '' }}</span></button>
+        <button type="button" (click)="togglePosField('showDiscount')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Descuento</span><span class="text-xs text-emerald-600">{{ showDiscount() ? '?' : '' }}</span></button>
+        <button type="button" (click)="togglePosField('showRegisterClient')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Registrar cliente</span><span class="text-xs text-emerald-600">{{ showRegisterClient() ? '?' : '' }}</span></button>
+      </div>
+    }
     </div>
   `,
 })
@@ -215,7 +239,8 @@ export class PuntoVentaPage {
   readonly products = signal<Product[]>([]);
   readonly categories = signal<Categoria[]>([]);
   readonly loadingProducts = signal(false);
-  readonly ticketWidth = signal(420);
+  private readonly ticketWidthStorageKey = 'pos.ticketWidth';
+  readonly ticketWidth = signal(this.readTicketWidth());
   private resizingTicket = false;
   private resizeStartX = 0;
   private resizeStartWidth = 420;
@@ -243,6 +268,13 @@ export class PuntoVentaPage {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   })());
   readonly docFocused = signal(false);
+  readonly showDocType = signal(true);
+  readonly showSeries = signal(true);
+  readonly showPaymentType = signal(true);
+  readonly showIssueDate = signal(true);
+  readonly showDiscount = signal(true);
+  readonly showRegisterClient = signal(true);
+  readonly posFieldsMenu = signal<{ x: number; y: number } | null>(null);
   readonly clients = [
     { doc: '12345678', name: 'Juan Pérez García', type: 'boleta' as const },
     { doc: '87654321', name: 'María López Ramos', type: 'boleta' as const },
@@ -313,7 +345,9 @@ export class PuntoVentaPage {
     const onMove = (e: MouseEvent) => {
       if (!this.resizingTicket) return;
       const next = this.resizeStartWidth + (this.resizeStartX - e.clientX);
-      this.ticketWidth.set(Math.min(760, Math.max(280, next)));
+      const width = Math.min(760, Math.max(280, next));
+      this.ticketWidth.set(width);
+      localStorage.setItem(this.ticketWidthStorageKey, String(width));
     };
     const onUp = () => {
       this.resizingTicket = false;
@@ -327,6 +361,35 @@ export class PuntoVentaPage {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
+
+  private readTicketWidth(): number {
+    if (typeof localStorage === 'undefined') return 420;
+    const raw = Number(localStorage.getItem(this.ticketWidthStorageKey));
+    if (!Number.isFinite(raw) || raw <= 0) return 420;
+    return Math.min(760, Math.max(280, raw));
+  }
+
+  openPosFieldsMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const menuW = 230;
+    const menuH = 280;
+    const x = Math.min(event.clientX, window.innerWidth - menuW - 8);
+    const y = Math.min(event.clientY, window.innerHeight - menuH - 8);
+    this.posFieldsMenu.set({ x, y });
+  }
+  closePosFieldsMenu(): void { this.posFieldsMenu.set(null); }
+  togglePosField(key: 'showDocType' | 'showSeries' | 'showPaymentType' | 'showIssueDate' | 'showDiscount' | 'showRegisterClient'): void {
+    this[key].update((v) => !v);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void { this.closePosFieldsMenu(); }
+  @HostListener('window:scroll')
+  onWindowScroll(): void { this.closePosFieldsMenu(); }
+  @HostListener('window:resize')
+  onWindowResize(): void { this.closePosFieldsMenu(); }
+  @HostListener('document:keydown.escape')
+  onEscape(): void { this.closePosFieldsMenu(); }
 
   onDocTypeChange(): void {
     this.docNumber.set('');
