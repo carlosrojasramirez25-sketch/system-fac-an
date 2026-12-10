@@ -1,14 +1,14 @@
 ﻿import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type GuiaEstado = 'BORRADOR' | 'EMITIDO' | 'ANULADO' | 'ERROR';
-export type SunatEstado = 'PENDIENTE_ENVIO' | 'ENVIADO' | 'ACEPTADO' | 'RECHAZADO' | 'ANULADO';
+export type SunatEstado = 'PENDIENTE_ENVIO' | 'ENVIADO' | 'ACEPTADO' | 'RECHAZADO' | 'ANULADO' | 'ERROR';
 export type ModalidadTraslado = 'PUBLICO' | 'PRIVADO';
 
 export interface GuiaRemision {
-  id: string;
+  id: string | number;
   serie: string;
   correlativo?: number | null;
   guia_motivo_codigo: string;
@@ -34,12 +34,46 @@ export interface GuiaRemisionFilter {
   search?: string;
   estado?: GuiaEstado;
   sunat_estado?: SunatEstado;
+  serie?: string;
+  correlativo?: number;
+  tipo_documento_codigo?: string;
+}
+
+export interface GuiaRemisionDetalleInput {
+  nro_item: number;
+  descripcion: string;
+  cantidad: number;
+  unidad_codigo?: string;
+  producto_id?: number | null;
+  codigo_producto?: string | null;
+  peso?: number | null;
+}
+
+export interface CreateGuiaRemisionPayload {
+  guia_motivo_codigo: string;
+  serie: string;
+  fecha_emision: string;
+  fecha_traslado?: string | null;
+  modalidad_traslado: ModalidadTraslado;
+  punto_partida: string;
+  ubigeo_partida?: string | null;
+  punto_llegada: string;
+  ubigeo_llegada?: string | null;
+  destinatario_tipo_doc_codigo?: string | null;
+  destinatario_nro_doc?: string | null;
+  destinatario_nombre?: string | null;
+  peso_total?: number | null;
+  unidad_peso?: string;
+  observacion?: string | null;
+  cliente_id?: number | null;
+  venta_id?: number | null;
+  detalles: GuiaRemisionDetalleInput[];
 }
 
 @Injectable({ providedIn: 'root' })
 export class GuiaRemisionApi {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/guias-remision`;
+  private readonly baseUrl = `${environment.apiUrl}/guia-remision`;
 
   list(filter: GuiaRemisionFilter = {}): Observable<GuiaRemisionListResponse> {
     let params = new HttpParams();
@@ -48,6 +82,22 @@ export class GuiaRemisionApi {
     if (filter.search?.trim()) params = params.set('search', filter.search.trim());
     if (filter.estado) params = params.set('estado', filter.estado);
     if (filter.sunat_estado) params = params.set('sunat_estado', filter.sunat_estado);
-    return this.http.get<GuiaRemisionListResponse>(this.baseUrl, { params });
+    if (filter.serie?.trim()) params = params.set('serie', filter.serie.trim());
+    if (filter.correlativo) params = params.set('correlativo', filter.correlativo);
+    if (filter.tipo_documento_codigo) params = params.set('tipo_documento_codigo', filter.tipo_documento_codigo);
+    return this.http.get<any>(this.baseUrl, { params }).pipe(
+      map((res) => {
+        const data: GuiaRemision[] = Array.isArray(res) ? res : (res?.data ?? []);
+        const total = Number(res?.meta?.total ?? res?.total ?? data.length) || 0;
+        const page = Number(res?.meta?.page ?? filter.page ?? 1) || 1;
+        const limit = Number(res?.meta?.limit ?? filter.limit ?? (data.length || 15)) || 15;
+        const lastPage = Number(res?.meta?.lastPage ?? Math.max(1, Math.ceil(total / limit))) || 1;
+        return { data, meta: { total, page, limit, lastPage } };
+      }),
+    );
+  }
+
+  create(payload: CreateGuiaRemisionPayload): Observable<GuiaRemision> {
+    return this.http.post<GuiaRemision>(this.baseUrl, payload);
   }
 }

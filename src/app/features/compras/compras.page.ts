@@ -4,6 +4,7 @@ import { DecimalPipe, DatePipe } from '@angular/common';
 import { CompraApi, type Compra, type CompraEstado, type PagoEstado, type CreateCompraPayload } from '../../core/compras/compra.api';
 import { ProductoApi, type Producto } from '../../core/productos/producto.api';
 import { ConsultaApi } from '../../core/consulta/consulta.api';
+import { ProveedorApi, type Proveedor } from '../../core/proveedores/proveedor.api';
 
 interface CompraItemForm {
   producto_id?: number;
@@ -221,7 +222,7 @@ interface CompraItemForm {
                   <span class="pt-2 text-[13px] text-slate-700">RUC proveedor <span class="text-red-500">*</span></span>
                   <div>
                     <div class="relative">
-                      <input type="text" [ngModel]="formRuc()" (ngModelChange)="onRucChange($event)" placeholder="Ingrese RUC (11 d&iacute;gitos)" maxlength="11" inputmode="numeric"
+                      <input type="text" [ngModel]="formRuc()" (ngModelChange)="onRucChange($event)" (focus)="onRucFocus()" (blur)="hideProveedorMatches()" (keydown)="onRucKeydown($event)" placeholder="RUC o nombre del proveedor" maxlength="11" inputmode="numeric" autocomplete="off"
                         class="h-9 w-full border-0 border-b bg-transparent px-0 pr-8 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#714B67]"
                         [class]="rucLookupError() ? 'border-red-400' : (rucLookupEstado() === 'BAJA' ? 'border-amber-400' : 'border-slate-300')" />
                       @if (rucLookupLoading()) {
@@ -229,15 +230,28 @@ interface CompraItemForm {
                       } @else if (formProveedor().trim() && !rucLookupError()) {
                         <svg class="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                       }
+                      @if (showProveedorMatches() && proveedorMatches().length > 0) {
+                        <div class="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+                          @for (p of proveedorMatches(); track p.id; let i = $index) {
+                            <button type="button" (mousedown)="selectProveedor(p)" (mouseenter)="proveedorIndex.set(i)" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] hover:bg-slate-50" [class.bg-slate-100]="proveedorIndex() === i">
+                              <span class="font-medium text-slate-900">{{ p.nro_doc }}</span>
+                              <span class="truncate text-[12px] text-slate-500">{{ p.razon_social }}</span>
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                     @if (rucLookupError()) {
                       <p class="m-0 mt-1 text-[12px] text-red-600">{{ rucLookupError() }}</p>
+                      @if (formRuc().length === 11 && !formProveedor().trim()) {
+                        <button type="button" (click)="consultarYCrearProveedor()" class="mt-1 text-[12px] font-medium text-[#714B67] hover:underline">Consultar SUNAT y agregar proveedor</button>
+                      }
                     } @else if (formProveedor().trim()) {
                       <p class="m-0 mt-1 text-[12px]" [class]="rucLookupEstado() === 'BAJA' ? 'text-amber-700' : 'text-emerald-700'">
                         {{ formProveedor() }}@if (rucLookupEstado() === 'BAJA') { <span class="font-semibold"> (BAJA)</span> }
                       </p>
                     } @else {
-                      <p class="m-0 mt-1 text-[12px] text-slate-400">Se consultar&aacute; SUNAT autom&aacute;ticamente.</p>
+                      <p class="m-0 mt-1 text-[12px] text-slate-400">Busca un proveedor registrado (RUC/nombre).</p>
                     }
                   </div>
                 </div>
@@ -424,6 +438,7 @@ export class ComprasPage {
   private readonly compraApi = inject(CompraApi);
   private readonly productoApi = inject(ProductoApi);
   private readonly consultaApi = inject(ConsultaApi);
+  private readonly proveedorApi = inject(ProveedorApi);
 
   readonly estadoTabs: { label: string; value: 'TODOS' | CompraEstado }[] = [
     { label: 'Todos', value: 'TODOS' },
@@ -451,6 +466,10 @@ export class ComprasPage {
   readonly rucLookupLoading = signal(false);
   readonly rucLookupError = signal('');
   readonly rucLookupEstado = signal<'ACTIVO' | 'BAJA' | ''>('');
+  readonly proveedores = signal<Proveedor[]>([]);
+  readonly proveedorMatches = signal<Proveedor[]>([]);
+  readonly showProveedorMatches = signal(false);
+  readonly proveedorIndex = signal(-1);
   readonly formTipoComprobante = signal('FACTURA');
   readonly formSerie = signal('');
   readonly formNumero = signal('');
@@ -479,6 +498,14 @@ export class ComprasPage {
 
   constructor() {
     this.load();
+    this.loadProveedores();
+  }
+
+  loadProveedores(): void {
+    this.proveedorApi.list().subscribe({
+      next: (rows) => this.proveedores.set((rows ?? []).filter((p) => p.activo !== false)),
+      error: () => this.proveedores.set([]),
+    });
   }
 
   load(): void {
@@ -682,29 +709,82 @@ export class ComprasPage {
   }
 
   onRucChange(value: string): void {
-    const digits = (value || '').replace(/\D/g, '').slice(0, 11);
+    const raw = (value || '').trim();
+    const digits = raw.replace(/\D/g, '').slice(0, 11);
     this.formRuc.set(digits);
     this.formProveedor.set('');
     this.rucLookupError.set('');
     this.rucLookupEstado.set('');
+    this.proveedorIndex.set(-1);
+
+    const q = (digits || raw).toLowerCase();
+    const matches = q
+      ? this.proveedores().filter((p) => (p.nro_doc || '').includes(digits || raw) || (p.razon_social || '').toLowerCase().includes(q)).slice(0, 8)
+      : [];
+    this.proveedorMatches.set(matches);
+    this.showProveedorMatches.set(matches.length > 0);
+
+    const exact = this.proveedores().find((p) => (p.nro_doc || '') === digits);
+    if (exact) { this.selectProveedor(exact); return; }
+
     if (digits.length !== 11) {
       this.rucLookupLoading.set(false);
-      if (digits.length > 0) this.rucLookupError.set('El RUC debe tener 11 dÃ­gitos.');
+      if (digits.length > 0 && matches.length === 0) this.rucLookupError.set('RUC no registrado en proveedores.');
       return;
     }
-    this.rucLookupLoading.set(true);
+    // RUC completo pero no existe en proveedores: ofrecer consulta/registro
+    this.rucLookupLoading.set(false);
+    this.rucLookupError.set('RUC no registrado. Puedes consultarlo y agregarlo como proveedor.');
+  }
+
+  selectProveedor(p: Proveedor): void {
+    this.formRuc.set(p.nro_doc || '');
+    this.formProveedor.set(p.razon_social || '');
+    this.rucLookupError.set('');
+    this.rucLookupEstado.set('ACTIVO');
+    this.showProveedorMatches.set(false);
+    this.proveedorIndex.set(-1);
+  }
+
+  onRucFocus(): void { if (this.proveedorMatches().length) this.showProveedorMatches.set(true); }
+  hideProveedorMatches(): void { setTimeout(() => this.showProveedorMatches.set(false), 120); }
+  onRucKeydown(event: KeyboardEvent): void {
+    const options = this.proveedorMatches();
+    if (!options.length) return;
+    if (event.key === 'ArrowDown') { event.preventDefault(); this.showProveedorMatches.set(true); this.proveedorIndex.update((i) => (i + 1) % options.length); return; }
+    if (event.key === 'ArrowUp') { event.preventDefault(); this.showProveedorMatches.set(true); this.proveedorIndex.update((i) => (i <= 0 ? options.length - 1 : i - 1)); return; }
+    if (event.key === 'Enter') { const idx = this.proveedorIndex(); if (idx >= 0 && idx < options.length) { event.preventDefault(); this.selectProveedor(options[idx]); } return; }
+    if (event.key === 'Escape') { this.showProveedorMatches.set(false); this.proveedorIndex.set(-1); }
+  }
+
+  consultarYCrearProveedor(): void {
+    const digits = this.formRuc().trim();
+    if (!/^\d{11}$/.test(digits)) { this.rucLookupError.set('Ingresa un RUC de 11 dígitos.'); return; }
+    const existing = this.proveedores().find((p) => (p.nro_doc || '') === digits);
+    if (existing) { this.selectProveedor(existing); return; }
+    this.rucLookupLoading.set(true); this.rucLookupError.set('');
     this.consultaApi.consultarRuc(digits).subscribe({
       next: (res) => {
-        this.rucLookupLoading.set(false);
-        this.formProveedor.set((res.razon_social || '').trim());
-        this.rucLookupEstado.set(res.es_baja ? 'BAJA' : 'ACTIVO');
-        if (!res.razon_social?.trim()) this.rucLookupError.set('El RUC no devolviÃ³ razÃ³n social.');
+        const razon = (res.razon_social || '').trim();
+        if (!razon) { this.rucLookupLoading.set(false); this.rucLookupError.set('El RUC no devolvió razón social.'); return; }
+        this.proveedorApi.create({ tipo_doc_codigo: '6', nro_doc: res.ruc || digits, razon_social: razon, direccion: res.direccion || null, activo: true }).subscribe({
+          next: (prov) => {
+            this.rucLookupLoading.set(false);
+            this.rucLookupEstado.set(res.es_baja ? 'BAJA' : 'ACTIVO');
+            this.proveedores.update((list) => [prov, ...list.filter((x) => x.id !== prov.id)]);
+            this.selectProveedor(prov);
+            this.rucLookupEstado.set(res.es_baja ? 'BAJA' : 'ACTIVO');
+          },
+          error: (err) => {
+            this.rucLookupLoading.set(false);
+            // si ya existía en backend, recargar y seleccionar
+            this.formProveedor.set(razon);
+            this.rucLookupError.set(err?.error?.message || err?.error?.error || 'Consultado, pero no se pudo registrar el proveedor.');
+            this.loadProveedores();
+          },
+        });
       },
-      error: (err) => {
-        this.rucLookupLoading.set(false);
-        this.formProveedor.set('');
-        this.rucLookupError.set(err?.error?.message || err?.error?.error || 'No se pudo consultar el RUC en SUNAT.');
-      },
+      error: (err) => { this.rucLookupLoading.set(false); this.rucLookupError.set(err?.error?.message || err?.error?.error || 'No se pudo consultar el RUC.'); },
     });
   }
 

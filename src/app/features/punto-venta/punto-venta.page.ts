@@ -4,6 +4,8 @@ import { DecimalPipe } from '@angular/common';
 import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-documento.api';
 import { ProductoApi, type Producto } from '../../core/productos/producto.api';
 import { CategoriaApi, type Categoria } from '../../core/categorias/categoria.api';
+import { ClienteApi, type Cliente } from '../../core/clientes/cliente.api';
+import { VentaApi } from '../../core/ventas/venta.api';
 import { environment } from '../../../environments/environment';
 
 interface Product { id: string; name: string; price: number; category: string; categoryId: string | null; imageUrl: string | null; }
@@ -207,8 +209,10 @@ interface CartItem { product: Product; qty: number; price: number; }
               <div class="flex justify-between text-slate-500"><span>IGV (18%)</span><span>S/ {{ igv() | number:'1.2-2' }}</span></div>
               <div class="mt-1 flex items-center justify-between border-t border-slate-200 pt-3"><span class="text-base font-bold text-slate-800">Total</span><span class="text-2xl font-extrabold tracking-[-0.02em] text-slate-900">S/ {{ total() | number:'1.2-2' }}</span></div>
             </div>
-            <button type="button" [disabled]="!cart().length || !docValid()" class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-              Cobrar venta
+            @if (saleError()) { <p class="m-0 mt-2 rounded bg-red-50 px-3 py-2 text-[12px] text-red-700">{{ saleError() }}</p> }
+            @if (saleSuccess()) { <p class="m-0 mt-2 rounded bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700">{{ saleSuccess() }}</p> }
+            <button type="button" (click)="cobrar()" [disabled]="savingSale() || !cart().length || !docValid()" class="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+              {{ savingSale() ? 'Guardando venta...' : 'Cobrar venta' }}
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
             </button>
           </div>
@@ -232,6 +236,8 @@ export class PuntoVentaPage {
   private readonly tipoDocumentoApi = inject(TipoDocumentoApi);
   private readonly productoApi = inject(ProductoApi);
   private readonly categoriaApi = inject(CategoriaApi);
+  private readonly clienteApi = inject(ClienteApi);
+  private readonly ventaApi = inject(VentaApi);
 
   readonly query = signal('');
   readonly category = signal('Todos');
@@ -261,7 +267,8 @@ export class PuntoVentaPage {
   });
   readonly docMaxLen = computed(() => (this.isFactura() ? 11 : 8));
   readonly docValid = computed(() => this.docNumber().length === this.docMaxLen());
-  readonly series = computed(() => (this.isFactura() ? 'F001' : 'B001'));
+  readonly series = signal('');
+  readonly seriesList = signal<any[]>([]);
   readonly issueDate = signal((() => {
     const d = new Date();
     const p = (n: number) => String(n).padStart(2, '0');
@@ -275,25 +282,22 @@ export class PuntoVentaPage {
   readonly showDiscount = signal(true);
   readonly showRegisterClient = signal(true);
   readonly posFieldsMenu = signal<{ x: number; y: number } | null>(null);
-  readonly clients = [
-    { doc: '12345678', name: 'Juan Pérez García', type: 'boleta' as const },
-    { doc: '87654321', name: 'María López Ramos', type: 'boleta' as const },
-    { doc: '45678912', name: 'Carlos Mendoza Díaz', type: 'boleta' as const },
-    { doc: '20123456789', name: 'Comercial Andina S.A.C.', type: 'factura' as const },
-    { doc: '20601234567', name: 'Servicios del Norte E.I.R.L.', type: 'factura' as const },
-    { doc: '20519876543', name: 'Inversiones Pacífico S.R.L.', type: 'factura' as const },
-  ];
+  readonly clients = signal<{ id: string; doc: string; name: string; type: 'boleta' | 'factura' }[]>([]);
+  readonly selectedClientId = signal<string | null>(null);
+  readonly savingSale = signal(false);
+  readonly saleError = signal('');
+  readonly saleSuccess = signal('');
   readonly docMatches = computed(() => {
     const raw = this.docInput().trim().toLowerCase();
     const q = raw.replace(/\D/g, '');
     const type = this.isFactura() ? 'factura' : 'boleta';
     if (!raw) return [];
-    return this.clients.filter((c) => {
+    return this.clients().filter((c) => {
       if (c.type !== type) return false;
       const docMatch = q ? c.doc.startsWith(q) : false;
-      const nameMatch = !q ? c.name.toLowerCase().includes(raw) : false;
+      const nameMatch = c.name.toLowerCase().includes(raw) || (!!q && c.doc.includes(q));
       return docMatch || nameMatch;
-    }).slice(0, 5);
+    }).slice(0, 8);
   });
 
   constructor() {
@@ -306,10 +310,35 @@ export class PuntoVentaPage {
           this.docTypes.set(list);
           if (!list.some((r) => r.codigo === this.docType())) this.docType.set(list[0].codigo);
         }
+        this.loadSeries();
       },
     });
     this.categoriaApi.list().subscribe({ next: (rows) => this.categories.set(rows.filter((c) => c.activo)) });
     this.loadProducts();
+    this.loadClients();
+  }
+
+  loadSeries(): void {
+    const tipo = this.docType();
+    this.ventaApi.getSeries(tipo).subscribe({
+      next: (rows) => {
+        this.seriesList.set(rows ?? []);
+        this.series.set(rows?.[0]?.serie ?? (this.isFactura() ? 'F001' : 'B001'));
+      },
+      error: () => { this.seriesList.set([]); this.series.set(this.isFactura() ? 'F001' : 'B001'); },
+    });
+  }
+
+  loadClients(): void {
+    this.clienteApi.list().subscribe({
+      next: (rows) => this.clients.set((rows ?? []).filter((c) => c.activo).map((c) => this.toPosClient(c))),
+      error: () => this.clients.set([]),
+    });
+  }
+
+  private toPosClient(c: Cliente): { id: string; doc: string; name: string; type: 'boleta' | 'factura' } {
+    const isRuc = c.tipo_doc_codigo === '6' || c.nro_doc?.length === 11;
+    return { id: String(c.id), doc: c.nro_doc ?? '', name: c.razon_social ?? c.nombre_comercial ?? '', type: isRuc ? 'factura' : 'boleta' };
   }
 
   loadProducts(): void {
@@ -395,6 +424,8 @@ export class PuntoVentaPage {
     this.docNumber.set('');
     this.customerName.set('');
     this.docInput.set('');
+    this.selectedClientId.set(null);
+    this.loadSeries();
   }
 
   onDocNumberChange(value: string): void {
@@ -405,8 +436,9 @@ export class PuntoVentaPage {
     this.docActiveIndex.set(0);
     this.docNumber.set(next);
     const type = this.isFactura() ? 'factura' : 'boleta';
-    const exact = this.clients.find((c) => c.type === type && c.doc === next);
+    const exact = this.clients().find((c) => c.type === type && c.doc === next);
     this.customerName.set(exact ? exact.name : '');
+    this.selectedClientId.set(exact ? exact.id : null);
   }
 
   onDocKeydown(event: KeyboardEvent): void {
@@ -438,10 +470,11 @@ export class PuntoVentaPage {
     }
   }
 
-  selectClient(c: { doc: string; name: string }): void {
+  selectClient(c: { id: string; doc: string; name: string }): void {
     this.docNumber.set(c.doc);
     this.customerName.set(c.name);
     this.docInput.set(`${c.doc} - ${c.name}`);
+    this.selectedClientId.set(c.id);
     this.docFocused.set(false);
     this.docActiveIndex.set(-1);
   }
@@ -467,6 +500,57 @@ export class PuntoVentaPage {
     const items = this.cart();
     const found = items.find((i) => i.product.id === product.id);
     this.cart.set(found ? items.map((i) => i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i) : [...items, { product, qty: 1, price: product.price }]);
+  }
+
+  cobrar(): void {
+    this.saleError.set(''); this.saleSuccess.set('');
+    if (!this.cart().length) { this.saleError.set('Agrega al menos un producto.'); return; }
+    if (!this.docValid()) { this.saleError.set(`Ingresa un ${this.isFactura() ? 'RUC' : 'DNI'} válido.`); return; }
+    const type = this.isFactura() ? 'factura' : 'boleta';
+    const doc = this.docNumber();
+    const clientId = this.selectedClientId() ?? this.clients().find((c) => c.type === type && c.doc === doc)?.id ?? null;
+    if (!clientId) { this.saleError.set('Selecciona un cliente registrado (usa el buscador del documento).'); return; }
+
+    const detalles = this.cart().map((i) => {
+      const precio = +(Number(i.price) || 0).toFixed(6);
+      const cantidad = +(Number(i.qty) || 0);
+      return {
+        producto_id: Number(i.product.id),
+        descripcion: i.product.name,
+        unidad_codigo: 'NIU',
+        cantidad,
+        valor_unitario: +(precio / 1.18).toFixed(6),
+        precio_unitario: precio,
+        afectacion_igv: 'GRAVADO',
+      };
+    });
+
+    const payload: any = {
+      cliente_id: Number(clientId),
+      tipo_documento_codigo: this.docType(),
+      serie: this.series(),
+      fecha_emision: new Date(this.issueDate() + 'T00:00:00').toISOString(),
+      moneda: 'PEN',
+      forma_pago: this.paymentType() === 'credito' ? 'CREDITO' : 'CONTADO',
+      descuento_global: this.discountAmount(),
+      detalles,
+    };
+
+    this.savingSale.set(true);
+    this.ventaApi.create(payload).subscribe({
+      next: (res: any) => {
+        this.savingSale.set(false);
+        const serie = res?.serie ?? this.series();
+        const corr = res?.correlativo ?? '';
+        this.saleSuccess.set(`Venta registrada: ${serie}-${corr}`.replace(/-$/, ''));
+        this.cart.set([]);
+        this.discount.set(0);
+      },
+      error: (err) => {
+        this.savingSale.set(false);
+        this.saleError.set(err?.error?.message || err?.error?.error || 'No se pudo registrar la venta.');
+      },
+    });
   }
   inc(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty + 1 } : i)); }
   dec(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)); }

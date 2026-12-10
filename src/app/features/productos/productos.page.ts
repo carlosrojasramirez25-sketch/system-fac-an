@@ -516,6 +516,10 @@ export class ProductosPage {
     this.formAfectacionIgv.set('GRAVADO'); this.formPrecioIncluyeIgv.set(true);
     this.formControlaStock.set(false); this.formActivo.set(true);
     this.createError.set(''); this.showCreate.set(true);
+    if (!this.categorias().length) this.loadCategorias();
+    if (!this.marcas().length) this.loadMarcas();
+    if (!this.unidades().length) this.loadUnidades();
+    if (!this.conceptos().length) this.loadConceptos();
   }
   closeCreate(): void { if (!this.saving()) { this.showCreate.set(false); this.editingProducto.set(null); } }
 

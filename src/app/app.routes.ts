@@ -27,11 +27,11 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
       { path: 'punto-venta', loadComponent: () => import('./features/punto-venta/punto-venta.page').then((m) => m.PuntoVentaPage) },
-      { path: 'ventas', ...placeholder('Ventas') },
+      { path: 'ventas', loadComponent: () => import('./features/ventas/ventas.page').then((m) => m.VentasPage) },
       { path: 'compras', loadComponent: () => import('./features/compras/compras.page').then((m) => m.ComprasPage) },
       { path: 'guias-remision', loadComponent: () => import('./features/guias-remision/guias-remision.page').then((m) => m.GuiasRemisionPage) },
       { path: 'guia-remision', redirectTo: 'guias-remision', pathMatch: 'full' },
-      { path: 'clientes', ...placeholder('Clientes') },
+      { path: 'clientes', loadComponent: () => import('./features/clientes/clientes.page').then((m) => m.ClientesPage) },
       { path: 'productos', loadComponent: () => import('./features/productos/productos.page').then((m) => m.ProductosPage) },
       { path: 'inventario', ...placeholder('Inventario') },
       { path: 'mantenimiento', ...placeholder('Mantenimiento') },
