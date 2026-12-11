@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClienteApi, type Cliente, type CreateClientePayload, type TipoPersona } from '../../core/clientes/cliente.api';
 import { ConsultaApi } from '../../core/consulta/consulta.api';
+import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../../core/ubigeo/ubigeo.api';
 
 @Component({
   selector: 'app-clientes-page',
@@ -141,14 +142,14 @@ import { ConsultaApi } from '../../core/consulta/consulta.api';
                   <select [(ngModel)]="form.tipo_doc_codigo" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]">
                     <option value="6">RUC</option>
                     <option value="1">DNI</option>
-                    <option value="4">Carnet Extranjería</option>
+                    <option value="4">Carnet Extranjeria</option>
                     <option value="7">Pasaporte</option>
                     <option value="0">Otros</option>
                   </select>
                 </label>
                 <label class="block text-[12px] font-medium text-slate-600">Nro. documento
                   <div class="mt-1 flex gap-2">
-                    <input [(ngModel)]="form.nro_doc" class="h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" [placeholder]="form.tipo_doc_codigo === '6' ? '11 dígitos' : 'Número'" />
+                    <input [(ngModel)]="form.nro_doc" class="h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" [placeholder]="form.tipo_doc_codigo === '6' ? '11 digitos' : 'Numero'" />
                     @if (form.tipo_doc_codigo === '6') {
                       <button type="button" (click)="consultarDocumento()" [disabled]="consultando()" class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded border border-slate-300 bg-white px-3 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
                         {{ consultando() ? 'Buscando...' : 'Buscar RUC' }}
@@ -161,25 +162,50 @@ import { ConsultaApi } from '../../core/consulta/consulta.api';
                 <label class="block text-[12px] font-medium text-slate-600">Tipo persona
                   <select [(ngModel)]="form.tipo_persona" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]">
                     <option value="NATURAL">Natural</option>
-                    <option value="JURIDICA">Jurídica</option>
+                    <option value="JURIDICA">Juridica</option>
                   </select>
                 </label>
-                <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Razón social / Nombre
+                <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Razon social / Nombre
                   <input [(ngModel)]="form.razon_social" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
                 </label>
                 <label class="block text-[12px] font-medium text-slate-600">Nombre comercial
                   <input [(ngModel)]="form.nombre_comercial" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
                 </label>
-                <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Dirección
-                  <input [(ngModel)]="form.direccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2 lg:col-span-3">Direccion
+                  <input [(ngModel)]="form.direccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion fiscal / domicilio" />
+                </label>
+
+                <label class="block text-[12px] font-medium text-slate-600">Departamento
+                  <select [ngModel]="dep" (ngModelChange)="onDepartamentoChange($event)" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67]">
+                    <option value="">Seleccionar...</option>
+                    @for (d of departamentos(); track d.codigo) {
+                      <option [value]="d.codigo">{{ d.nombre }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="block text-[12px] font-medium text-slate-600">Provincia
+                  <select [ngModel]="prov" (ngModelChange)="onProvinciaChange($event)" [disabled]="!dep" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <option value="">{{ dep ? 'Seleccionar...' : 'Elige departamento' }}</option>
+                    @for (p of provincias(); track p.codigo) {
+                      <option [value]="p.codigo">{{ p.nombre }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="block text-[12px] font-medium text-slate-600">Distrito
+                  <select [ngModel]="dist" (ngModelChange)="onDistritoChange($event)" [disabled]="!prov" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <option value="">{{ prov ? 'Seleccionar...' : 'Elige provincia' }}</option>
+                    @for (d of distritos(); track d.codigo) {
+                      <option [value]="d.codigo">{{ d.nombre }}</option>
+                    }
+                  </select>
                 </label>
                 <label class="block text-[12px] font-medium text-slate-600">Ubigeo
-                  <input [(ngModel)]="form.ubigeo" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  <input [ngModel]="form.ubigeo" readonly class="mt-1 h-9 w-full rounded border border-slate-200 bg-slate-50 px-3 text-[13px] text-slate-700 outline-none" placeholder="Se completa al elegir distrito" />
                 </label>
                 <label class="block text-[12px] font-medium text-slate-600">Email
                   <input [(ngModel)]="form.email" type="email" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
                 </label>
-                <label class="block text-[12px] font-medium text-slate-600">Teléfono
+                <label class="block text-[12px] font-medium text-slate-600">Telefono
                   <input [(ngModel)]="form.telefono" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
                 </label>
                 <label class="flex items-center gap-2 text-[13px] text-slate-700 pt-6">
@@ -204,6 +230,7 @@ import { ConsultaApi } from '../../core/consulta/consulta.api';
 export class ClientesPage {
   private readonly api = inject(ClienteApi);
   private readonly consultaApi = inject(ConsultaApi);
+  private readonly ubigeoApi = inject(UbigeoApi);
 
   readonly tabs = [
     { label: 'Todos', value: 'TODOS' as const },
@@ -227,6 +254,12 @@ export class ClientesPage {
   readonly consultaError = signal('');
   readonly consultaMsg = signal('');
   form: CreateClientePayload = this.emptyForm();
+  dep = '';
+  prov = '';
+  dist = '';
+  readonly departamentos = signal<Departamento[]>([]);
+  readonly provincias = signal<Provincia[]>([]);
+  readonly distritos = signal<Distrito[]>([]);
 
   readonly activos = computed(() => this.clientes().filter((c) => c.activo).length);
   readonly inactivos = computed(() => this.clientes().filter((c) => !c.activo).length);
@@ -246,7 +279,11 @@ export class ClientesPage {
     });
   });
 
-  constructor() { this.load(); }
+  constructor() { this.load(); this.loadDepartamentos(); }
+
+  private loadDepartamentos(): void {
+    this.ubigeoApi.departamentos().subscribe({ next: (rows) => this.departamentos.set(rows ?? []), error: () => this.departamentos.set([]) });
+  }
 
   load(): void {
     this.loading.set(true); this.loadError.set('');
@@ -260,10 +297,58 @@ export class ClientesPage {
     return { tipo_doc_codigo: '6', nro_doc: '', tipo_persona: 'JURIDICA', razon_social: '', nombre_comercial: '', direccion: '', ubigeo: '', email: '', telefono: '', retenedor: false, activo: true };
   }
 
-  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true); }
+  private syncUbigeoParts(u?: string | null): void {
+    const v = (u || '').replace(/\D/g, '');
+    this.dep = v.slice(0, 2);
+    this.prov = v.slice(2, 4);
+    this.dist = v.slice(4, 6);
+    this.form.ubigeo = (this.dep && this.prov && this.dist) ? `${this.dep}${this.prov}${this.dist}` : v;
+  }
+
+  onDepartamentoChange(codigo: string): void {
+    this.dep = codigo || '';
+    this.prov = '';
+    this.dist = '';
+    this.provincias.set([]);
+    this.distritos.set([]);
+    this.form.ubigeo = '';
+    if (this.dep) this.ubigeoApi.provincias(this.dep).subscribe({ next: (rows) => this.provincias.set(rows ?? []), error: () => this.provincias.set([]) });
+  }
+
+  onProvinciaChange(codigo: string): void {
+    this.prov = codigo || '';
+    this.dist = '';
+    this.distritos.set([]);
+    this.form.ubigeo = '';
+    if (this.dep && this.prov) this.ubigeoApi.distritos(this.dep, this.prov).subscribe({ next: (rows) => this.distritos.set(rows ?? []), error: () => this.distritos.set([]) });
+  }
+
+  onDistritoChange(codigo: string): void {
+    this.dist = codigo || '';
+    this.form.ubigeo = (this.dep && this.prov && this.dist) ? `${this.dep}${this.prov}${this.dist}` : '';
+  }
+
+  private loadUbigeoFromValue(u?: string | null): void {
+    this.syncUbigeoParts(u);
+    this.provincias.set([]); this.distritos.set([]);
+    if (this.dep) {
+      this.ubigeoApi.provincias(this.dep).subscribe({
+        next: (provs) => {
+          this.provincias.set(provs ?? []);
+          if (this.dep && this.prov) {
+            this.ubigeoApi.distritos(this.dep, this.prov).subscribe({ next: (dists) => this.distritos.set(dists ?? []), error: () => this.distritos.set([]) });
+          }
+        },
+        error: () => this.provincias.set([]),
+      });
+    }
+  }
+
+  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.dep = ''; this.prov = ''; this.dist = ''; this.provincias.set([]); this.distritos.set([]); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true); }
   openEdit(c: Cliente): void {
     this.editing.set(c);
     this.form = { tipo_doc_codigo: c.tipo_doc_codigo, nro_doc: c.nro_doc, tipo_persona: c.tipo_persona, razon_social: c.razon_social, nombre_comercial: c.nombre_comercial ?? '', direccion: c.direccion ?? '', ubigeo: c.ubigeo ?? '', email: c.email ?? '', telefono: c.telefono ?? '', retenedor: !!c.retenedor, activo: !!c.activo };
+    this.loadUbigeoFromValue(c.ubigeo);
     this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true);
   }
   closeForm(): void { if (!this.saving()) this.showForm.set(false); }
@@ -300,7 +385,7 @@ export class ClientesPage {
 
   consultarDocumento(): void {
     const ruc = (this.form.nro_doc || '').trim();
-    if (!/^\d{11}$/.test(ruc)) { this.consultaError.set('Ingresa un RUC de 11 dígitos.'); this.consultaMsg.set(''); return; }
+    if (!/^\d{11}$/.test(ruc)) { this.consultaError.set('Ingresa un RUC de 11 digitos.'); this.consultaMsg.set(''); return; }
     this.consultando.set(true); this.consultaError.set(''); this.consultaMsg.set('');
     this.consultaApi.consultarRuc(ruc).subscribe({
       next: (res) => {
@@ -310,6 +395,7 @@ export class ClientesPage {
         this.form.razon_social = res.razon_social || this.form.razon_social;
         this.form.direccion = res.direccion || this.form.direccion || '';
         this.form.ubigeo = res.ubigeo || this.form.ubigeo || '';
+        this.loadUbigeoFromValue(this.form.ubigeo);
         this.consultaMsg.set(res.es_baja ? `Encontrado (estado: ${res.estado || 'BAJA'})` : `Encontrado: ${res.condicion || res.estado || 'ACTIVO'}`);
         this.consultando.set(false);
       },

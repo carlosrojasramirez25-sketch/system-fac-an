@@ -254,28 +254,15 @@ interface DetalleForm { descripcion: string; cantidad: number; unidad_codigo: st
                     </div>
                   </div>
 
-                  <div class="grid gap-4 lg:grid-cols-2">
-                    <div class="rounded-lg border border-slate-200 p-3">
-                      <p class="m-0 mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Punto de partida</p>
-                      <div class="grid gap-3">
-                        <label class="block text-[12px] font-medium text-slate-600">Direccion <span class="text-red-500">*</span>
-                          <input [(ngModel)]="form.punto_partida" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion de origen" />
-                        </label>
-                        <label class="block text-[12px] font-medium text-slate-600">Ubigeo
-                          <input [(ngModel)]="form.ubigeo_partida" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="000000" />
-                        </label>
-                      </div>
-                    </div>
-                    <div class="rounded-lg border border-slate-200 p-3">
-                      <p class="m-0 mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Punto de llegada</p>
-                      <div class="grid gap-3">
-                        <label class="block text-[12px] font-medium text-slate-600">Direccion <span class="text-red-500">*</span>
-                          <input [(ngModel)]="form.punto_llegada" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion de destino" />
-                        </label>
-                        <label class="block text-[12px] font-medium text-slate-600">Ubigeo
-                          <input [(ngModel)]="form.ubigeo_llegada" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="000000" />
-                        </label>
-                      </div>
+                  <div class="rounded-lg border border-slate-200 p-3">
+                    <p class="m-0 mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Punto de partida</p>
+                    <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+                      <label class="block text-[12px] font-medium text-slate-600">Direccion <span class="text-red-500">*</span>
+                        <input [(ngModel)]="form.punto_partida" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion de origen" />
+                      </label>
+                      <label class="block text-[12px] font-medium text-slate-600">Ubigeo
+                        <input [(ngModel)]="form.ubigeo_partida" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="000000" />
+                      </label>
                     </div>
                   </div>
 
@@ -367,14 +354,18 @@ interface DetalleForm { descripcion: string; cantidad: number; unidad_codigo: st
                   </div>
                   @if (destinoLookupError()) { <p class="m-0 text-[12px] text-red-600">{{ destinoLookupError() }}</p> }
                   @if (destinoLookupMsg()) { <p class="m-0 text-[12px] text-emerald-700">{{ destinoLookupMsg() }}</p> }
-                  <div class="grid gap-3 sm:grid-cols-2">
-                    <label class="block text-[12px] font-medium text-slate-600">Nombre / Razon social
-                      <input [(ngModel)]="form.destinatario_nombre" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Destinatario" />
+                  <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Nombre / Razon social
+                    <input [(ngModel)]="form.destinatario_nombre" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Destinatario" />
+                  </label>
+                  <div class="grid gap-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_180px]">
+                    <label class="block text-[12px] font-medium text-slate-600">Punto de llegada (direccion) <span class="text-red-500">*</span>
+                      <input [(ngModel)]="form.punto_llegada" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion de destino / entrega" />
                     </label>
-                    <label class="block text-[12px] font-medium text-slate-600">Direccion de llegada (destino)
-                      <input [(ngModel)]="form.punto_llegada" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Se completa al buscar RUC" />
+                    <label class="block text-[12px] font-medium text-slate-600">Ubigeo llegada
+                      <input [(ngModel)]="form.ubigeo_llegada" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="000000" />
                     </label>
                   </div>
+                  <p class="m-0 text-[11px] text-slate-500 sm:col-span-2">Se autocompleta al buscar la venta o el RUC del destinatario.</p>
                 </div>
               </section>
 
@@ -409,7 +400,7 @@ interface DetalleForm { descripcion: string; cantidad: number; unidad_codigo: st
                           <td class="px-4 py-2"><input [(ngModel)]="d.codigo_producto" class="h-8 w-full rounded border border-slate-300 px-2 text-[12px] outline-none focus:border-[#714B67]" /></td>
                           <td class="px-4 py-2"><input [(ngModel)]="d.unidad_codigo" class="h-8 w-full rounded border border-slate-300 px-2 text-[12px] outline-none focus:border-[#714B67]" /></td>
                           <td class="px-4 py-2"><input type="number" min="0.001" step="0.001" [(ngModel)]="d.cantidad" class="h-8 w-full rounded border border-slate-300 px-2 text-[12px] outline-none focus:border-[#714B67]" /></td>
-                          <td class="px-4 py-2 text-right"><button type="button" (click)="removeDetalle(i)" class="text-[12px] font-medium text-red-600 hover:text-red-700 hover:underline" [disabled]="detalles().length <= 1">Quitar</button></td>
+                          <td class="px-4 py-2 text-right"><button type="button" (click)="removeDetalle(i)" class="text-[12px] font-medium text-red-600 hover:text-red-700 hover:underline">Quitar</button></td>
                         </tr>
                       }
                     </tbody>
@@ -496,7 +487,7 @@ export class GuiasRemisionPage {
   readonly showCreate = signal(false);
   readonly saving = signal(false);
   readonly saveError = signal('');
-  readonly detalles = signal<DetalleForm[]>([this.emptyDetalle()]);
+  readonly detalles = signal<DetalleForm[]>([]);
   readonly ventaTipo = signal<'1' | '2'>('2');
   readonly ventaSerie = signal('');
   readonly ventaCorrelativo = signal('');
@@ -536,7 +527,7 @@ export class GuiasRemisionPage {
 
   openCreate(): void {
     this.form = this.emptyForm();
-    this.detalles.set([this.emptyDetalle()]);
+    this.detalles.set([]);
     this.saveError.set(''); this.ventaTipo.set('2'); this.ventaSerie.set(''); this.ventaCorrelativo.set('');
     this.ventaLookupError.set(''); this.ventaVinculada.set(null);
     this.showCreate.set(true);
@@ -557,7 +548,7 @@ export class GuiasRemisionPage {
   }
   closeCreate(): void { if (!this.saving()) this.showCreate.set(false); }
   addDetalle(): void { this.detalles.update((d) => [...d, this.emptyDetalle()]); }
-  removeDetalle(i: number): void { this.detalles.update((d) => d.length > 1 ? d.filter((_, idx) => idx !== i) : d); }
+  removeDetalle(i: number): void { this.detalles.update((d) => d.filter((_, idx) => idx !== i)); }
 
   save(): void {
     const f = this.form;
@@ -658,6 +649,23 @@ export class GuiasRemisionPage {
     this.form.destinatario_nombre = nombre;
     this.form.destinatario_nro_doc = doc;
     this.form.destinatario_tipo_doc_codigo = tipoDoc;
+
+    const direccion = (v as any).cliente_direccion ?? (v as any).cliente?.direccion ?? '';
+    const ubigeo = (v as any).cliente?.ubigeo ?? (v as any).cliente_ubigeo ?? '';
+    if (direccion) this.form.punto_llegada = direccion;
+    if (ubigeo) this.form.ubigeo_llegada = ubigeo;
+
+    const clienteId = (v as any).cliente_id ?? v.cliente?.id ?? null;
+    if (clienteId && (!direccion || !ubigeo)) {
+      this.clienteApi.getOne(String(clienteId)).subscribe({
+        next: (c) => {
+          if (!this.form.punto_llegada && c.direccion) this.form.punto_llegada = c.direccion;
+          if (!this.form.ubigeo_llegada && c.ubigeo) this.form.ubigeo_llegada = c.ubigeo;
+        },
+        error: () => undefined,
+      });
+    }
+
     const dets = (v.detalles ?? []).map((d) => ({
       descripcion: d.descripcion ?? '',
       cantidad: Number(d.cantidad) || 1,
