@@ -9,6 +9,7 @@ export interface Sucursal {
   nombre: string;
   codigo?: string | null;
   direccion?: string | null;
+  ubigeo?: string | null;
   activa: boolean;
 }
 

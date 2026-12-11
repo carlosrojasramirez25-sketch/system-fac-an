@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+﻿import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from '../../core/ventas/venta.api';
@@ -70,18 +70,18 @@ import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from
                 <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700 text-right">Total</th>
                 <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">SUNAT</th>
                 <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">Estado</th>
-                <th class="px-4 py-2.5 text-[13px] font-semibold text-slate-700 text-right">Acción</th>
+                <th class="px-4 py-2.5 text-[13px] font-semibold text-slate-700 text-right">AcciÃ³n</th>
               </tr>
             </thead>
             <tbody>
               @for (v of ventas(); track v.id) {
                 <tr class="border-b border-slate-200 bg-white transition-colors duration-100 hover:bg-[#eef5ff]">
                   <td class="border-r border-slate-100 px-4 py-3">
-                    <p class="m-0 text-[13px] font-semibold text-slate-900">{{ v.serie }}-{{ v.correlativo ?? '—' }}</p>
+                    <p class="m-0 text-[13px] font-semibold text-slate-900">{{ v.serie }}-{{ padCorr(v.correlativo) }}</p>
                     <p class="m-0 mt-0.5 text-[12px] text-slate-500">{{ tipoLabel(v.tipo_documento_codigo) }}</p>
                   </td>
                   <td class="border-r border-slate-100 px-4 py-3">
-                    <p class="m-0 text-[13px] font-medium text-slate-900">{{ v.cliente_nombre || v.cliente?.razon_social || '—' }}</p>
+                    <p class="m-0 text-[13px] font-medium text-slate-900">{{ v.cliente_nombre || v.cliente?.razon_social || 'â€”' }}</p>
                     <p class="m-0 mt-0.5 text-[12px] text-slate-500">{{ v.cliente_nro_doc || v.cliente?.nro_doc || 'Sin documento' }}</p>
                   </td>
                   <td class="border-r border-slate-100 px-4 py-3 text-[13px] text-slate-700">{{ v.fecha_emision | date:'dd/MM/yyyy' }}</td>
@@ -104,7 +104,7 @@ import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
                       </div>
                       <p class="m-0 mt-4 text-[13px] font-medium text-slate-800">{{ loading() ? 'Cargando ventas...' : 'No se encontraron ventas' }}</p>
-                      <p class="m-0 mt-1 text-[13px] text-slate-500">{{ loading() ? 'Espere un momento.' : (loadError() || 'Aún no hay registros.') }}</p>
+                      <p class="m-0 mt-1 text-[13px] text-slate-500">{{ loading() ? 'Espere un momento.' : (loadError() || 'AÃºn no hay registros.') }}</p>
                     </div>
                   </td>
                 </tr>
@@ -132,22 +132,22 @@ import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from
           <div class="w-full max-w-3xl rounded-2xl bg-white shadow-xl ring-1 ring-slate-200" (click)="$event.stopPropagation()">
             <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
-                <h2 class="m-0 text-base font-semibold text-slate-900">Venta {{ selected()?.serie }}-{{ selected()?.correlativo ?? '—' }}</h2>
-                <p class="m-0 mt-0.5 text-[12px] text-slate-500">{{ tipoLabel(selected()?.tipo_documento_codigo || '') }} · {{ selected()?.fecha_emision | date:'dd/MM/yyyy' }}</p>
+                <h2 class="m-0 text-base font-semibold text-slate-900">Venta {{ selected()?.serie }}-{{ selected()?.correlativo ?? 'â€”' }}</h2>
+                <p class="m-0 mt-0.5 text-[12px] text-slate-500">{{ tipoLabel(selected()?.tipo_documento_codigo || '') }} Â· {{ selected()?.fecha_emision | date:'dd/MM/yyyy' }}</p>
               </div>
-              <button type="button" (click)="closeDetalle()" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800">✕</button>
+              <button type="button" (click)="closeDetalle()" class="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800">âœ•</button>
             </div>
             <div class="space-y-4 px-5 py-4">
               <div class="grid gap-3 sm:grid-cols-3 text-[13px]">
-                <div><p class="m-0 text-slate-500">Cliente</p><p class="m-0 font-medium text-slate-900">{{ selected()?.cliente_nombre || selected()?.cliente?.razon_social || '—' }}</p></div>
-                <div><p class="m-0 text-slate-500">Documento</p><p class="m-0 font-medium text-slate-900">{{ selected()?.cliente_nro_doc || selected()?.cliente?.nro_doc || '—' }}</p></div>
+                <div><p class="m-0 text-slate-500">Cliente</p><p class="m-0 font-medium text-slate-900">{{ selected()?.cliente_nombre || selected()?.cliente?.razon_social || 'â€”' }}</p></div>
+                <div><p class="m-0 text-slate-500">Documento</p><p class="m-0 font-medium text-slate-900">{{ selected()?.cliente_nro_doc || selected()?.cliente?.nro_doc || 'â€”' }}</p></div>
                 <div><p class="m-0 text-slate-500">Total</p><p class="m-0 font-semibold text-slate-900">{{ selected()?.moneda || 'PEN' }} {{ toNum(selected()?.total) | number:'1.2-2' }}</p></div>
               </div>
               <div class="overflow-x-auto rounded border border-slate-200">
                 <table class="w-full min-w-[520px] text-left">
                   <thead><tr class="bg-slate-50 text-[12px] text-slate-600">
                     <th class="px-3 py-2 font-semibold">#</th>
-                    <th class="px-3 py-2 font-semibold">Descripción</th>
+                    <th class="px-3 py-2 font-semibold">DescripciÃ³n</th>
                     <th class="px-3 py-2 font-semibold text-right">Cant.</th>
                     <th class="px-3 py-2 font-semibold">Und.</th>
                     <th class="px-3 py-2 font-semibold text-right">P. Unit.</th>
@@ -239,6 +239,12 @@ export class VentasPage {
   onTipoChange(v: '' | '01' | '03'): void { this.tipoFilter.set(v); this.page.set(1); this.load(); }
   private debounceLoad(): void { if (this.searchTimer) clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => { this.page.set(1); this.load(); }, 300); }
   clearFilters(): void { this.search.set(''); this.serieFilter.set(''); this.correlativoFilter.set(''); this.tipoFilter.set(''); this.estadoFilter.set('TODOS'); this.page.set(1); this.load(); }
+
+  padCorr(v: number | string | null | undefined): string {
+    if (v == null || v === '') return '-';
+    const n = Number(v);
+    return Number.isFinite(n) ? String(n).padStart(8, '0') : String(v);
+  }
   prevPage(): void { if (this.page() > 1) { this.page.update((p) => p - 1); this.load(); } }
   nextPage(): void { if (this.page() < this.lastPage()) { this.page.update((p) => p + 1); this.load(); } }
 
@@ -252,9 +258,10 @@ export class VentasPage {
   closeDetalle(): void { this.selected.set(null); this.detailError.set(''); }
 
   toNum(v: unknown): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }
-  tipoLabel(code: string): string { if (code === '01') return 'Factura'; if (code === '03') return 'Boleta'; return code || '—'; }
-  estadoLabel(v?: string): string { return ({ BORRADOR: 'Borrador', EMITIDO: 'Emitido', ANULADO: 'Anulado' } as Record<string,string>)[v ?? ''] ?? (v || '—'); }
+  tipoLabel(code: string): string { if (code === '01') return 'Factura'; if (code === '03') return 'Boleta'; return code || 'â€”'; }
+  estadoLabel(v?: string): string { return ({ BORRADOR: 'Borrador', EMITIDO: 'Emitido', ANULADO: 'Anulado' } as Record<string,string>)[v ?? ''] ?? (v || 'â€”'); }
   estadoBadge(v?: string): string { return ({ BORRADOR: 'bg-slate-200 text-slate-700', EMITIDO: 'bg-emerald-100 text-emerald-800', ANULADO: 'bg-red-100 text-red-700' } as Record<string,string>)[v ?? ''] ?? 'bg-slate-100 text-slate-700'; }
-  sunatLabel(v?: string): string { return ({ PENDIENTE_ENVIO: 'Pendiente', ENVIADO: 'Enviado', ACEPTADO: 'Aceptado', RECHAZADO: 'Rechazado', ANULADO: 'Anulado', OBSERVADO: 'Observado', ERROR: 'Error' } as Record<string,string>)[v ?? ''] ?? (v || '—'); }
+  sunatLabel(v?: string): string { return ({ PENDIENTE_ENVIO: 'Pendiente', ENVIADO: 'Enviado', ACEPTADO: 'Aceptado', RECHAZADO: 'Rechazado', ANULADO: 'Anulado', OBSERVADO: 'Observado', ERROR: 'Error' } as Record<string,string>)[v ?? ''] ?? (v || 'â€”'); }
   sunatBadge(v?: string): string { return ({ PENDIENTE_ENVIO: 'bg-amber-100 text-amber-800', ENVIADO: 'bg-blue-100 text-blue-800', ACEPTADO: 'bg-emerald-100 text-emerald-800', RECHAZADO: 'bg-red-100 text-red-700', ANULADO: 'bg-slate-200 text-slate-700', OBSERVADO: 'bg-orange-100 text-orange-800', ERROR: 'bg-red-100 text-red-700' } as Record<string,string>)[v ?? ''] ?? 'bg-slate-100 text-slate-700'; }
 }
+

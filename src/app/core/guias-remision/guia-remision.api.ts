@@ -49,6 +49,15 @@ export interface GuiaRemisionDetalleInput {
   peso?: number | null;
 }
 
+export interface TransporteSnapshot {
+  conductor?: string;
+  licencia?: string;
+  placa?: string;
+  empresa?: string;
+  ruc?: string;
+  mtc?: string;
+}
+
 export interface CreateGuiaRemisionPayload {
   guia_motivo_codigo: string;
   serie: string;
@@ -67,6 +76,7 @@ export interface CreateGuiaRemisionPayload {
   observacion?: string | null;
   cliente_id?: number | null;
   venta_id?: number | null;
+  transporte_snapshot?: TransporteSnapshot | null;
   detalles: GuiaRemisionDetalleInput[];
 }
 

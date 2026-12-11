@@ -541,7 +541,7 @@ export class PuntoVentaPage {
       next: (res: any) => {
         this.savingSale.set(false);
         const serie = res?.serie ?? this.series();
-        const corr = res?.correlativo ?? '';
+        const corr = res?.correlativo != null ? String(res.correlativo).padStart(8, '0') : '';
         this.saleSuccess.set(`Venta registrada: ${serie}-${corr}`.replace(/-$/, ''));
         this.cart.set([]);
         this.discount.set(0);
