@@ -19,8 +19,14 @@ export class MenuApi {
   private readonly baseUrl = `${environment.apiUrl}/menu`;
   private menu$?: Observable<MenuItem[]>;
 
-  getMenu(): Observable<MenuItem[]> {
-    this.menu$ ??= this.http.get<MenuItem[]>(this.baseUrl).pipe(shareReplay(1));
+  getMenu(force = false): Observable<MenuItem[]> {
+    if (force || !this.menu$) {
+      this.menu$ = this.http.get<MenuItem[]>(this.baseUrl).pipe(shareReplay(1));
+    }
     return this.menu$;
+  }
+
+  clearCache(): void {
+    this.menu$ = undefined;
   }
 }

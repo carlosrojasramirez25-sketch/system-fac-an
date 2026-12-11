@@ -87,8 +87,9 @@ export class ContextBadgeComponent {
   private readonly currentCia = computed(() => {
     const u = this.auth.user();
     const list = this.cias();
-    if (!list.length) return null;
-    return list.find((c) => c.id === String(u?.tenantId ?? '')) ?? list[0];
+    const tenantId = u?.tenantId != null ? String(u.tenantId) : '';
+    if (!tenantId || !list.length) return null;
+    return list.find((c) => c.id === tenantId) ?? null;
   });
 
   private readonly currentSucursal = computed(() => {
@@ -100,7 +101,9 @@ export class ContextBadgeComponent {
 
   readonly companyName = computed(() => {
     const c = this.currentCia();
-    return c?.nombre_comercial || c?.razon_social || 'Empresa';
+    if (c) return c.nombre_comercial || c.razon_social || 'Empresa';
+    const tid = this.auth.user()?.tenantId;
+    return tid != null ? `Empresa #${tid}` : 'Empresa';
   });
   readonly companyRuc = computed(() => this.currentCia()?.ruc ?? '');
   readonly sucursalName = computed(() => this.currentSucursal()?.nombre ?? 'Sucursal');

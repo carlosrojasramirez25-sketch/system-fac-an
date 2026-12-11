@@ -10,7 +10,19 @@ export interface Cia {
   razon_social: string;
   nombre_comercial?: string | null;
   logo_url?: string | null;
+  ubigeo?: string | null;
+  direccion?: string | null;
+  usuario_sol?: string | null;
+  clave_sol_encriptada?: string | null;
+  sunat_client_id?: string | null;
+  sunat_client_secret_enc?: string | null;
+  emite_igv?: boolean;
+  cuenta_detraccion?: string | null;
+  limite_retencion?: string | number | null;
+  activa?: boolean;
 }
+
+export type UpdateCiaPayload = Partial<Omit<CreateCiaRequest, 'sucursal'>>;
 
 @Injectable({ providedIn: 'root' })
 export class CiaApi {
@@ -29,5 +41,13 @@ export class CiaApi {
 
   list(): Observable<Cia[]> {
     return this.http.get<Cia[]>(this.baseUrl);
+  }
+
+  getOne(id: string): Observable<Cia> {
+    return this.http.get<Cia>(`${this.baseUrl}/${id}`);
+  }
+
+  update(id: string, payload: UpdateCiaPayload): Observable<string> {
+    return this.http.patch(`${this.baseUrl}/${id}`, payload, { responseType: 'text' });
   }
 }

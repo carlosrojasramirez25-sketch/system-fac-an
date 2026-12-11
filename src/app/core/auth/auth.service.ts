@@ -4,12 +4,14 @@ import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs
 import { AuthApi } from './auth.api';
 import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './auth.models';
 import { TokenStorage } from './token.storage';
+import { MenuApi } from '../layout/menu.api';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly storage = inject(TokenStorage);
   private readonly router = inject(Router);
+  private readonly menuApi = inject(MenuApi);
 
   private readonly userSignal = signal<AuthUser | null>(this.storage.getUser());
   private readonly loadingSignal = signal(false);
@@ -55,11 +57,13 @@ export class AuthService {
   }
 
   handleAuthSuccess(response: AuthResponse): void {
+    this.menuApi.clearCache();
     this.storage.setUser(response.user);
     this.userSignal.set(response.user);
   }
 
   private clearSession(): void {
+    this.menuApi.clearCache();
     this.storage.clear();
     this.userSignal.set(null);
   }

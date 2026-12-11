@@ -116,7 +116,8 @@ export class MainLayoutComponent {
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
   readonly user = this.auth.user;
-  readonly menu = toSignal(this.menuApi.getMenu().pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
+  private readonly rawMenu = toSignal(this.menuApi.getMenu(true).pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
+  readonly menu = computed(() => this.filterMenu(this.rawMenu()));
 
   readonly planMode = signal<PlanMode>(this.readPlanMode());
   readonly planLabel = computed(() => {
@@ -179,6 +180,14 @@ export class MainLayoutComponent {
     const n = this.displayName().trim(); if (!n) return 'U';
     const p = n.split(/\s+/); return ((p[0]?.[0] || '') + (p[1]?.[0] || p[0]?.[1] || '')).toUpperCase();
   });
+
+  private filterMenu(items: MenuItem[]): MenuItem[] {
+    const hidden = new Set(['sucursales', 'sucursal', 'empresa-sucursales']);
+    return (items ?? [])
+      .filter((i) => !hidden.has((i.code || '').toLowerCase()))
+      .map((i) => ({ ...i, children: (i.children ?? []).filter((c) => !hidden.has((c.code || '').toLowerCase())) }))
+      .filter((i) => !i.children || i.children.length > 0 || !['empresa-sucursales'].includes((i.code||'').toLowerCase()));
+  }
 
   icon(item: MenuItem): string {
     const raw = (item.icon ?? '').trim();

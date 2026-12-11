@@ -175,30 +175,69 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                   <input [(ngModel)]="form.direccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direccion fiscal / domicilio" />
                 </label>
 
-                <label class="block text-[12px] font-medium text-slate-600">Departamento
-                  <select [ngModel]="dep" (ngModelChange)="onDepartamentoChange($event)" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67]">
-                    <option value="">Seleccionar...</option>
-                    @for (d of departamentos(); track d.codigo) {
-                      <option [value]="d.codigo">{{ d.nombre }}</option>
-                    }
-                  </select>
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Provincia
-                  <select [ngModel]="prov" (ngModelChange)="onProvinciaChange($event)" [disabled]="!dep" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
-                    <option value="">{{ dep ? 'Seleccionar...' : 'Elige departamento' }}</option>
-                    @for (p of provincias(); track p.codigo) {
-                      <option [value]="p.codigo">{{ p.nombre }}</option>
-                    }
-                  </select>
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Distrito
-                  <select [ngModel]="dist" (ngModelChange)="onDistritoChange($event)" [disabled]="!prov" class="mt-1 h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
-                    <option value="">{{ prov ? 'Seleccionar...' : 'Elige provincia' }}</option>
-                    @for (d of distritos(); track d.codigo) {
-                      <option [value]="d.codigo">{{ d.nombre }}</option>
-                    }
-                  </select>
-                </label>
+                <div class="block text-[12px] font-medium text-slate-600 relative">
+                  <span>Departamento</span>
+                  <button type="button" (click)="toggleDepDD()" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67]">
+                    <span class="truncate">{{ depNombre() || 'Seleccionar...' }}</span>
+                    <i class="pi pi-chevron-down text-[10px] text-slate-400"></i>
+                  </button>
+                  @if (depOpen()) {
+                    <div class="absolute z-30 mt-1 w-full rounded border border-slate-200 bg-white shadow-lg">
+                      <div class="border-b border-slate-100 p-1.5">
+                        <input [ngModel]="depQuery()" (ngModelChange)="depQuery.set($event)" placeholder="Buscar..." class="h-8 w-full rounded border border-slate-200 px-2 text-[12px] outline-none focus:border-[#714B67]" />
+                      </div>
+                      <div class="max-h-44 overflow-auto py-1">
+                        <button type="button" (click)="selectDepartamento('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
+                        @for (d of departamentosFiltrados(); track d.codigo) {
+                          <button type="button" (click)="selectDepartamento(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dep===d.codigo" [class.text-[#714B67]]="dep===d.codigo">{{ d.nombre }}</button>
+                        }
+                        @if (departamentosFiltrados().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
+                      </div>
+                    </div>
+                  }
+                </div>
+                <div class="block text-[12px] font-medium text-slate-600 relative">
+                  <span>Provincia</span>
+                  <button type="button" (click)="toggleProvDD()" [disabled]="!dep" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <span class="truncate">{{ provNombre() || (dep ? 'Seleccionar...' : 'Elige departamento') }}</span>
+                    <i class="pi pi-chevron-down text-[10px] text-slate-400"></i>
+                  </button>
+                  @if (provOpen()) {
+                    <div class="absolute z-30 mt-1 w-full rounded border border-slate-200 bg-white shadow-lg">
+                      <div class="border-b border-slate-100 p-1.5">
+                        <input [ngModel]="provQuery()" (ngModelChange)="provQuery.set($event)" placeholder="Buscar..." class="h-8 w-full rounded border border-slate-200 px-2 text-[12px] outline-none focus:border-[#714B67]" />
+                      </div>
+                      <div class="max-h-44 overflow-auto py-1">
+                        <button type="button" (click)="selectProvincia('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
+                        @for (p of provinciasFiltradas(); track p.codigo) {
+                          <button type="button" (click)="selectProvincia(p.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="prov===p.codigo" [class.text-[#714B67]]="prov===p.codigo">{{ p.nombre }}</button>
+                        }
+                        @if (provinciasFiltradas().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
+                      </div>
+                    </div>
+                  }
+                </div>
+                <div class="block text-[12px] font-medium text-slate-600 relative">
+                  <span>Distrito</span>
+                  <button type="button" (click)="toggleDistDD()" [disabled]="!prov" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <span class="truncate">{{ distNombre() || (prov ? 'Seleccionar...' : 'Elige provincia') }}</span>
+                    <i class="pi pi-chevron-down text-[10px] text-slate-400"></i>
+                  </button>
+                  @if (distOpen()) {
+                    <div class="absolute z-30 mt-1 w-full rounded border border-slate-200 bg-white shadow-lg">
+                      <div class="border-b border-slate-100 p-1.5">
+                        <input [ngModel]="distQuery()" (ngModelChange)="distQuery.set($event)" placeholder="Buscar..." class="h-8 w-full rounded border border-slate-200 px-2 text-[12px] outline-none focus:border-[#714B67]" />
+                      </div>
+                      <div class="max-h-44 overflow-auto py-1">
+                        <button type="button" (click)="selectDistrito('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
+                        @for (d of distritosFiltrados(); track d.codigo) {
+                          <button type="button" (click)="selectDistrito(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dist===d.codigo" [class.text-[#714B67]]="dist===d.codigo">{{ d.nombre }}</button>
+                        }
+                        @if (distritosFiltrados().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
+                      </div>
+                    </div>
+                  }
+                </div>
                 <label class="block text-[12px] font-medium text-slate-600">Ubigeo
                   <input [ngModel]="form.ubigeo" readonly class="mt-1 h-9 w-full rounded border border-slate-200 bg-slate-50 px-3 text-[13px] text-slate-700 outline-none" placeholder="Se completa al elegir distrito" />
                 </label>
@@ -260,6 +299,18 @@ export class ClientesPage {
   readonly departamentos = signal<Departamento[]>([]);
   readonly provincias = signal<Provincia[]>([]);
   readonly distritos = signal<Distrito[]>([]);
+  readonly depOpen = signal(false);
+  readonly provOpen = signal(false);
+  readonly distOpen = signal(false);
+  readonly depQuery = signal('');
+  readonly provQuery = signal('');
+  readonly distQuery = signal('');
+  readonly depNombre = computed(() => this.departamentos().find((x) => x.codigo === this.dep)?.nombre ?? '');
+  readonly provNombre = computed(() => this.provincias().find((x) => x.codigo === this.prov)?.nombre ?? '');
+  readonly distNombre = computed(() => this.distritos().find((x) => x.codigo === this.dist)?.nombre ?? '');
+  readonly departamentosFiltrados = computed(() => { const q=this.depQuery().trim().toLowerCase(); const rows=this.departamentos(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
+  readonly provinciasFiltradas = computed(() => { const q=this.provQuery().trim().toLowerCase(); const rows=this.provincias(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
+  readonly distritosFiltrados = computed(() => { const q=this.distQuery().trim().toLowerCase(); const rows=this.distritos(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
 
   readonly activos = computed(() => this.clientes().filter((c) => c.activo).length);
   readonly inactivos = computed(() => this.clientes().filter((c) => !c.activo).length);
@@ -344,14 +395,22 @@ export class ClientesPage {
     }
   }
 
-  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.dep = ''; this.prov = ''; this.dist = ''; this.provincias.set([]); this.distritos.set([]); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true); }
+  toggleDepDD(): void { const v = !this.depOpen(); this.depOpen.set(v); this.provOpen.set(false); this.distOpen.set(false); if (v) this.depQuery.set(''); }
+  toggleProvDD(): void { if (!this.dep) return; const v = !this.provOpen(); this.provOpen.set(v); this.depOpen.set(false); this.distOpen.set(false); if (v) this.provQuery.set(''); }
+  toggleDistDD(): void { if (!this.prov) return; const v = !this.distOpen(); this.distOpen.set(v); this.depOpen.set(false); this.provOpen.set(false); if (v) this.distQuery.set(''); }
+  selectDepartamento(codigo: string): void { this.onDepartamentoChange(codigo); this.depOpen.set(false); this.depQuery.set(''); }
+  selectProvincia(codigo: string): void { this.onProvinciaChange(codigo); this.provOpen.set(false); this.provQuery.set(''); }
+  selectDistrito(codigo: string): void { this.onDistritoChange(codigo); this.distOpen.set(false); this.distQuery.set(''); }
+
+  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.dep = ''; this.prov = ''; this.dist = ''; this.provincias.set([]); this.distritos.set([]); this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); this.depQuery.set(''); this.provQuery.set(''); this.distQuery.set(''); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true); }
   openEdit(c: Cliente): void {
     this.editing.set(c);
     this.form = { tipo_doc_codigo: c.tipo_doc_codigo, nro_doc: c.nro_doc, tipo_persona: c.tipo_persona, razon_social: c.razon_social, nombre_comercial: c.nombre_comercial ?? '', direccion: c.direccion ?? '', ubigeo: c.ubigeo ?? '', email: c.email ?? '', telefono: c.telefono ?? '', retenedor: !!c.retenedor, activo: !!c.activo };
+    this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); this.depQuery.set(''); this.provQuery.set(''); this.distQuery.set('');
     this.loadUbigeoFromValue(c.ubigeo);
     this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true);
   }
-  closeForm(): void { if (!this.saving()) this.showForm.set(false); }
+  closeForm(): void { if (!this.saving()) { this.showForm.set(false); this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); } }
 
   save(): void {
     const f = this.form;
