@@ -4,6 +4,7 @@ import { catchError, of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CiaApi, Cia } from '../auth/cia.api';
 import { SucursalApi, Sucursal } from '../auth/sucursal.api';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-context-badge',
@@ -29,10 +30,22 @@ import { SucursalApi, Sucursal } from '../auth/sucursal.api';
             <div class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600">
               <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <p class="m-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">Compañía</p>
-              <p class="m-0 truncate text-[13px] font-bold tracking-tight text-slate-900" [title]="companyName()">{{ companyName() }}</p>
-              @if (companyRuc()) { <p class="m-0 text-[10px] font-medium tracking-wide text-slate-500">RUC {{ companyRuc() }}</p> }
+              @if (cias().length > 0) {
+                <select
+                  class="mt-1 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[12px] font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+                  [disabled]="switching()"
+                  (change)="onCiaChange($event)">
+                  @for (c of cias(); track c.id) {
+                    <option [value]="c.id" [selected]="c.id === selectedCiaId()">{{ c.nombre_comercial || c.razon_social }}</option>
+                  }
+                </select>
+                @if (companyRuc()) { <p class="m-0 mt-1 text-[10px] font-medium tracking-wide text-slate-500">RUC {{ companyRuc() }}</p> }
+              } @else {
+                <p class="m-0 truncate text-[13px] font-bold tracking-tight text-slate-900" [title]="companyName()">{{ companyName() }}</p>
+                @if (companyRuc()) { <p class="m-0 text-[10px] font-medium tracking-wide text-slate-500">RUC {{ companyRuc() }}</p> }
+              }
             </div>
           </div>
           <div class="flex items-start gap-2.5">
@@ -43,16 +56,17 @@ import { SucursalApi, Sucursal } from '../auth/sucursal.api';
               <p class="m-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">Sucursal</p>
               @if (sucursales().length > 0) {
                 <select
-                  class="mt-1 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[12px] font-medium text-slate-800 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-                  [value]="selectedSucursalId()"
+                  class="mt-1 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[12px] font-medium text-slate-800 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
+                  [disabled]="switching()"
                   (change)="onSucursalChange($event)">
                   @for (s of sucursales(); track s.id) {
-                    <option [value]="s.id">{{ s.nombre }}{{ s.activa ? '' : ' (inactiva)' }}</option>
+                    <option [value]="s.id" [selected]="s.id === selectedSucursalId()">{{ s.nombre }}{{ s.activa ? '' : ' (inactiva)' }}</option>
                   }
                 </select>
               } @else {
                 <p class="m-0 truncate text-[13px] font-bold tracking-tight text-slate-900">{{ sucursalName() }}</p>
               }
+              @if (switchError()) { <p class="m-0 mt-1 text-[10px] text-red-600">{{ switchError() }}</p> }
             </div>
           </div>
         </div>
@@ -82,6 +96,8 @@ export class ContextBadgeComponent {
 
   readonly open = signal(false);
   readonly pinned = signal(false);
+  readonly switching = signal(false);
+  readonly switchError = signal('');
 
   onLeave(): void {
     if (!this.pinned()) this.open.set(false);
@@ -92,8 +108,8 @@ export class ContextBadgeComponent {
     this.open.set(this.pinned());
   }
 
-  private readonly cias = toSignal(this.ciaApi.list().pipe(catchError(() => of([] as Cia[]))), { initialValue: [] as Cia[] });
-  private readonly sucursales = toSignal(this.sucursalApi.list().pipe(catchError(() => of([] as Sucursal[]))), { initialValue: [] as Sucursal[] });
+  readonly cias = toSignal(this.ciaApi.list().pipe(catchError(() => of([] as Cia[]))), { initialValue: [] as Cia[] });
+  readonly sucursales = toSignal(this.sucursalApi.list().pipe(catchError(() => of([] as Sucursal[]))), { initialValue: [] as Sucursal[] });
 
   private readonly currentCia = computed(() => {
     const u = this.auth.user();
@@ -111,6 +127,7 @@ export class ContextBadgeComponent {
   });
 
   readonly selectedSucursalId = computed(() => String(this.auth.user()?.sucursalId ?? this.currentSucursal()?.id ?? ''));
+  readonly selectedCiaId = computed(() => String(this.auth.user()?.tenantId ?? this.currentCia()?.id ?? ''));
 
   readonly companyName = computed(() => {
     const c = this.currentCia();
@@ -123,6 +140,33 @@ export class ContextBadgeComponent {
 
   onSucursalChange(event: Event): void {
     const value = (event.target as HTMLSelectElement | null)?.value ?? '';
-    this.auth.setSucursal(value || null);
+    const tenantId = this.auth.user()?.tenantId ?? null;
+    if (!value || !tenantId || value === String(this.auth.user()?.sucursalId ?? '')) return;
+    this.switching.set(true);
+    this.switchError.set('');
+    this.auth.switchSucursal(value, tenantId).pipe(finalize(() => this.switching.set(false))).subscribe({
+      next: () => { window.location.reload(); },
+      error: (err) => { this.switchError.set(err?.error?.message || err?.error?.error || 'No se pudo cambiar de sucursal.'); },
+    });
+  }
+
+  onCiaChange(event: Event): void {
+    const ciaId = (event.target as HTMLSelectElement | null)?.value ?? '';
+    const currentCia = String(this.auth.user()?.tenantId ?? '');
+    if (!ciaId || ciaId === currentCia) return;
+    this.switching.set(true);
+    this.switchError.set('');
+    this.sucursalApi.listByCia(ciaId).pipe(finalize(() => this.switching.set(false))).subscribe({
+      next: (rows) => {
+        const suc = (rows ?? []).find((s) => s.activa) ?? (rows ?? [])[0];
+        if (!suc?.id) { this.switchError.set('La empresa no tiene sucursales.'); return; }
+        this.switching.set(true);
+        this.auth.switchSucursal(String(suc.id), ciaId).pipe(finalize(() => this.switching.set(false))).subscribe({
+          next: () => { window.location.reload(); },
+          error: (err) => { this.switchError.set(err?.error?.message || err?.error?.error || 'No se pudo cambiar de empresa.'); },
+        });
+      },
+      error: (err) => { this.switchError.set(err?.error?.message || err?.error?.error || 'No se pudieron cargar sucursales de la empresa.'); },
+    });
   }
 }

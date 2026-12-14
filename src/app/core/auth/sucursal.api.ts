@@ -33,6 +33,10 @@ export class SucursalApi {
   list(): Observable<Sucursal[]> {
     return this.http.get<Sucursal[]>(this.baseUrl);
   }
+
+  listByCia(ciaId: string | number): Observable<Sucursal[]> {
+    return this.http.get<Sucursal[]>(`${this.baseUrl}?ciaId=${encodeURIComponent(String(ciaId))}`);
+  }
   getOne(id: string): Observable<Sucursal> {
     return this.http.get<Sucursal>(`${this.baseUrl}/${id}`);
   }

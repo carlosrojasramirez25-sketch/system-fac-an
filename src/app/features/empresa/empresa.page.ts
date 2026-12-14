@@ -371,9 +371,7 @@ export class EmpresaPage {
     this.loadingCias.set(true); this.pageError.set('');
     this.ciaApi.list().subscribe({
       next: (rows) => {
-        const tid = this.auth.user()?.tenantId != null ? String(this.auth.user()?.tenantId) : '';
-        const list = rows ?? [];
-        this.cias.set(tid ? list.filter((c) => String(c.id) === tid) : list);
+        this.cias.set(rows ?? []);
         this.loadingCias.set(false);
       },
       error: (err) => { this.loadingCias.set(false); this.pageError.set(err?.error?.message || err?.error?.error || 'No se pudieron cargar las empresas.'); },

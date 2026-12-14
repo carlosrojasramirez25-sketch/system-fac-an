@@ -64,6 +64,15 @@ export class AuthService {
     this.userSignal.set(next);
   }
 
+  switchSucursal(sucursalId: string, tenantId?: string | null): Observable<AuthResponse> {
+    const current = this.userSignal();
+    const id = Number(sucursalId);
+    const idCia = Number(tenantId ?? current?.tenantId);
+    return this.api.switchSucursal({ id, idCia }).pipe(
+      tap((res) => this.handleAuthSuccess(res)),
+    );
+  }
+
   handleAuthSuccess(response: AuthResponse): void {
     this.menuApi.clearCache();
     this.storage.setUser(response.user);

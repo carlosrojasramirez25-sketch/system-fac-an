@@ -24,4 +24,8 @@ export class AuthApi {
   logout(): Observable<{ ok: boolean }> {
     return this.http.post<{ ok: boolean }>(`${this.baseUrl}/logout`, {});
   }
+
+  switchSucursal(payload: { id: number; idCia: number }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/switch-sucursal`, payload);
+  }
 }
