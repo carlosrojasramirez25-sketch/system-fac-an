@@ -138,44 +138,66 @@ type CiaForm = { ruc: string; razon_social: string; nombre_comercial: string; di
             <div class="min-h-0 flex-1 space-y-4 p-5" [class.overflow-y-auto]="!depOpen() && !provOpen() && !distOpen()" [class.overflow-visible]="depOpen() || provOpen() || distOpen()">
               @if (modalError()) { <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{{ modalError() }}</div> }
               @if (modalMsg()) { <div class="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">{{ modalMsg() }}</div> }
-              <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block text-[12px] font-medium text-slate-600">RUC
-                  <input [(ngModel)]="ciaForm.ruc" [readonly]="!!modalCiaId()" class="mt-1 h-9 w-full rounded border px-3 text-[13px] outline-none focus:border-[#714B67]" [class]="modalCiaId() ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-slate-300 bg-white'" maxlength="11" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Razón social
-                  <input [(ngModel)]="ciaForm.razon_social" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Nombre comercial
-                  <input [(ngModel)]="ciaForm.nombre_comercial" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Logo (URL)
-                  <input [(ngModel)]="ciaForm.logo_url" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="/uploads/logos/..." />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Dirección fiscal
-                  <input [(ngModel)]="ciaForm.direccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Usuario SOL
-                  <input [(ngModel)]="ciaForm.usuario_sol" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Clave SOL
-                  <input [(ngModel)]="ciaForm.clave_sol_encriptada" type="password" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Solo si deseas cambiarla" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">SUNAT Client ID
-                  <input [(ngModel)]="ciaForm.sunat_client_id" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">SUNAT Client Secret
-                  <input [(ngModel)]="ciaForm.sunat_client_secret_enc" type="password" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Solo si deseas cambiarlo" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Cuenta detracción
-                  <input [(ngModel)]="ciaForm.cuenta_detraccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="block text-[12px] font-medium text-slate-600">Límite retención
-                  <input [(ngModel)]="ciaForm.limite_retencion" type="number" step="0.01" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
-                </label>
-                <label class="flex items-center gap-2 pt-6 text-[13px] text-slate-700">
-                  <input type="checkbox" [(ngModel)]="ciaForm.emite_igv" class="h-4 w-4 rounded border-slate-300 accent-[#714B67]" /> Emite IGV
-                </label>
-              </div>
+
+              <section class="rounded-lg border border-slate-200 bg-white">
+                <div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                  <span class="grid h-7 w-7 place-items-center rounded-md bg-[#F6F1F5] text-[#714B67]"><i class="pi pi-building text-[12px]"></i></span>
+                  <div>
+                    <p class="m-0 text-[13px] font-semibold text-slate-800">Datos generales</p>
+                    <p class="m-0 text-[11px] text-slate-500">Información principal de la empresa.</p>
+                  </div>
+                </div>
+                <div class="grid gap-3 p-4 sm:grid-cols-2">
+                  <label class="block text-[12px] font-medium text-slate-600">RUC
+                    <input [(ngModel)]="ciaForm.ruc" [readonly]="!!modalCiaId()" class="mt-1 h-9 w-full rounded border px-3 text-[13px] outline-none focus:border-[#714B67]" [class]="modalCiaId() ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-slate-300 bg-white'" maxlength="11" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Razón social
+                    <input [(ngModel)]="ciaForm.razon_social" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Nombre comercial
+                    <input [(ngModel)]="ciaForm.nombre_comercial" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Logo (URL)
+                    <input [(ngModel)]="ciaForm.logo_url" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="/uploads/logos/..." />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600 sm:col-span-2">Dirección fiscal
+                    <input [(ngModel)]="ciaForm.direccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="flex items-center gap-2 text-[13px] text-slate-700 sm:col-span-2">
+                    <input type="checkbox" [(ngModel)]="ciaForm.emite_igv" class="h-4 w-4 rounded border-slate-300 accent-[#714B67]" /> Emite IGV
+                  </label>
+                </div>
+              </section>
+
+              <section class="rounded-lg border border-slate-200 bg-white">
+                <div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                  <span class="grid h-7 w-7 place-items-center rounded-md bg-[#F6F1F5] text-[#714B67]"><i class="pi pi-shield text-[12px]"></i></span>
+                  <div>
+                    <p class="m-0 text-[13px] font-semibold text-slate-800">Configuración SUNAT</p>
+                    <p class="m-0 text-[11px] text-slate-500">Credenciales y parámetros de facturación.</p>
+                  </div>
+                </div>
+                <div class="grid gap-3 p-4 sm:grid-cols-2">
+                  <label class="block text-[12px] font-medium text-slate-600">Usuario SOL
+                    <input [(ngModel)]="ciaForm.usuario_sol" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Clave SOL
+                    <input [(ngModel)]="ciaForm.clave_sol_encriptada" type="password" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Solo si deseas cambiarla" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">SUNAT Client ID
+                    <input [(ngModel)]="ciaForm.sunat_client_id" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">SUNAT Client Secret
+                    <input [(ngModel)]="ciaForm.sunat_client_secret_enc" type="password" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" placeholder="Solo si deseas cambiarlo" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Cuenta detracción
+                    <input [(ngModel)]="ciaForm.cuenta_detraccion" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                  <label class="block text-[12px] font-medium text-slate-600">Límite retención
+                    <input [(ngModel)]="ciaForm.limite_retencion" type="number" step="0.01" class="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-[13px] outline-none focus:border-[#714B67]" />
+                  </label>
+                </div>
+              </section>
             </div>
             <div class="flex shrink-0 items-center justify-end gap-2 rounded-b-xl border-t border-slate-200 bg-white px-5 py-4">
               <button type="button" (click)="closeCiaModal()" class="h-9 rounded border border-slate-300 px-4 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>

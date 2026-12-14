@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { UserApi, type Usuario, type CreateUsuarioPayload } from '../../core/users/user.api';
 import { SucursalApi, type Sucursal } from '../../core/auth/sucursal.api';
 import { RbacApi, type Role } from '../../core/rbac/rbac.api';
@@ -9,80 +10,121 @@ import { RbacApi, type Role } from '../../core/rbac/rbac.api';
   imports: [FormsModule],
   template: `
     <div class="space-y-4">
-      <section class="rounded-lg border border-slate-300 bg-white shadow-sm">
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-          <div>
-            <h1 class="m-0 text-lg font-semibold text-slate-900">Usuarios</h1>
-            <p class="mt-1 m-0 text-[13px] text-slate-500">Gestiona los usuarios con acceso a la empresa.</p>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Total</p>
+              <p class="m-0 mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ usuarios().length }}</p>
+              <p class="m-0 mt-1 text-xs text-slate-500">Usuarios registrados</p>
+            </div>
+            <div class="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+            </div>
           </div>
-          <button type="button" (click)="openCreate()" class="inline-flex h-9 items-center gap-2 rounded bg-[#714B67] px-4 text-[13px] font-medium text-white hover:bg-[#5f3f56]">
-            <i class="pi pi-plus text-[12px]"></i> Nuevo usuario
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Activos</p>
+              <p class="m-0 mt-2 text-2xl font-semibold tracking-tight text-emerald-700">{{ activos() }}</p>
+              <p class="m-0 mt-1 text-xs text-slate-500">Con acceso habilitado</p>
+            </div>
+            <div class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Inactivos</p>
+              <p class="m-0 mt-2 text-2xl font-semibold tracking-tight text-slate-700">{{ usuarios().length - activos() }}</p>
+              <p class="m-0 mt-1 text-xs text-slate-500">Sin acceso actual</p>
+            </div>
+            <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Roles</p>
+              <p class="m-0 mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ roles().length }}</p>
+              <p class="m-0 mt-1 text-xs text-slate-500">Roles disponibles</p>
+            </div>
+            <div class="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+        <div class="flex flex-col gap-3 border-b border-slate-300 bg-[#f8f9fa] px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
+          <button type="button" (click)="openCreate()" class="inline-flex h-9 shrink-0 items-center gap-2 self-start rounded bg-blue-600 px-3.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Nuevo usuario
           </button>
         </div>
 
-        <div class="p-4 sm:p-5 space-y-4">
-          @if (error()) { <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{{ error() }}</div> }
-          @if (msg()) { <div class="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">{{ msg() }}</div> }
+        @if (error()) { <div class="mx-4 mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{{ error() }}</div> }
+        @if (msg()) { <div class="mx-4 mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">{{ msg() }}</div> }
 
-          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Total</p>
-              <p class="m-0 mt-1 text-2xl font-semibold text-slate-900">{{ usuarios().length }}</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Activos</p>
-              <p class="m-0 mt-1 text-2xl font-semibold text-emerald-700">{{ activos() }}</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Inactivos</p>
-              <p class="m-0 mt-1 text-2xl font-semibold text-slate-700">{{ usuarios().length - activos() }}</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-              <p class="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Roles</p>
-              <p class="m-0 mt-1 text-2xl font-semibold text-slate-900">{{ roles().length }}</p>
-            </div>
-          </div>
-
-          <div class="overflow-auto rounded-xl border border-slate-200">
-            <table class="w-full min-w-[760px] border-collapse text-[13px]">
-              <thead class="bg-slate-50 text-slate-600">
-                <tr>
-                  <th class="px-4 py-3 text-left font-semibold">Usuario</th>
-                  <th class="px-4 py-3 text-left font-semibold">Correo</th>
-                  <th class="px-4 py-3 text-left font-semibold">Teléfono</th>
-                  <th class="px-4 py-3 text-left font-semibold">Estado</th>
-                  <th class="px-4 py-3 text-right font-semibold">Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (u of usuarios(); track u.id) {
-                  <tr class="border-t border-slate-100 hover:bg-slate-50/60">
-                    <td class="px-4 py-3">
-                      <div class="flex items-center gap-3">
-                        <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f7f3f6] text-[12px] font-semibold text-[#714B67]">{{ initials(u) }}</div>
-                        <div class="min-w-0">
-                          <p class="m-0 truncate font-medium text-slate-800">{{ fullName(u) }}</p>
-                          <p class="m-0 mt-0.5 text-[12px] text-slate-500">ID {{ u.id }}</p>
-                        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-left">
+            <thead>
+              <tr class="border-b border-slate-300 bg-[#f8f9fa]">
+                <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">Usuario</th>
+                <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">Correo</th>
+                <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">Teléfono</th>
+                <th class="border-r border-slate-200 px-4 py-2.5 text-[13px] font-semibold text-slate-700">Estado</th>
+                <th class="px-4 py-2.5 text-right text-[13px] font-semibold text-slate-700">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of usuarios(); track u.id) {
+                <tr class="group border-b border-slate-200 bg-white transition-colors duration-100 hover:bg-[#eef5ff]">
+                  <td class="border-r border-slate-100 px-4 py-2.5">
+                    <div class="flex items-center gap-3">
+                      <div class="grid h-8 w-8 shrink-0 place-items-center rounded bg-slate-100 text-[10px] font-bold tracking-wide text-slate-600 ring-1 ring-inset ring-slate-200">{{ initials(u) }}</div>
+                      <div class="min-w-0 leading-tight">
+                        <p class="m-0 truncate text-[13px] font-medium text-slate-900">{{ fullName(u) }}</p>
+                        <p class="m-0 mt-0.5 truncate text-[12px] text-slate-500">ID {{ u.id }}</p>
                       </div>
-                    </td>
-                    <td class="px-4 py-3 text-slate-600">{{ u.email }}</td>
-                    <td class="px-4 py-3 text-slate-600">{{ u.telefono || '-' }}</td>
-                    <td class="px-4 py-3">
-                      <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold" [class]="u.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span>
-                    </td>
-                    <td class="px-4 py-3 text-right">
-                      <button type="button" (click)="openEdit(u)" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">
-                        <i class="pi pi-pencil text-[11px]"></i> Editar
-                      </button>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">{{ loading() ? 'Cargando usuarios...' : 'No hay usuarios registrados.' }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </td>
+                  <td class="border-r border-slate-100 px-4 py-2.5 text-[13px] text-slate-700">{{ u.email }}</td>
+                  <td class="border-r border-slate-100 px-4 py-2.5 text-[13px] text-slate-700">{{ u.telefono || '-' }}</td>
+                  <td class="border-r border-slate-100 px-4 py-2.5">
+                    <span class="inline-flex items-center rounded px-2 py-0.5 text-[12px] font-medium" [class]="u.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'">
+                      {{ u.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <button type="button" (click)="openEdit(u)" class="inline-flex h-8 items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 text-[12px] font-medium text-slate-700 transition hover:bg-slate-50">
+                      <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="px-5 py-14">
+                    <div class="mx-auto flex max-w-sm flex-col items-center text-center">
+                      <p class="m-0 text-[13px] font-medium text-slate-800">{{ loading() ? 'Cargando usuarios...' : 'No se encontraron usuarios' }}</p>
+                      <p class="m-0 mt-1 text-[13px] text-slate-500">{{ loading() ? 'Espere un momento.' : 'Cree un nuevo usuario para comenzar.' }}</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 border-t border-slate-300 bg-[#f8f9fa] px-4 py-2.5">
+          <p class="m-0 text-[13px] text-slate-600">{{ usuarios().length }} / {{ usuarios().length }}</p>
         </div>
       </section>
 
@@ -226,20 +268,90 @@ export class UsuariosPage {
   toggleSucursal(id: number): void { const s=this.selectedSucursalIds(); this.selectedSucursalIds.set(s.includes(id)?s.filter(x=>x!==id):[...s,id]); }
   toggleRole(id: number): void { const s=this.selectedRoleIds(); this.selectedRoleIds.set(s.includes(id)?s.filter(x=>x!==id):[...s,id]); }
 
-  save(): void {
+  async save(): Promise<void> {
     const f = this.form;
     if (!f.nombre.trim() || !f.apellido_paterno.trim() || !f.apellido_materno.trim() || !f.email.trim()) { this.modalError.set('Nombre, apellidos y correo son obligatorios.'); return; }
     const id = this.editingId();
     if (!id && !f.password.trim()) { this.modalError.set('La contraseña es obligatoria para un usuario nuevo.'); return; }
     if (this.selectedSucursalIds().length === 0) { this.modalError.set('Selecciona al menos una sucursal.'); return; }
-    const payload: any = { ...f, nombre:f.nombre.trim(), apellido_paterno:f.apellido_paterno.trim(), apellido_materno:f.apellido_materno.trim(), email:f.email.trim(), telefono:f.telefono?.trim()||undefined, sucursalIds:this.selectedSucursalIds(), roleIds:this.selectedRoleIds(), activo:!!f.activo };
-    if (!payload.password) delete payload.password;
+    if (this.selectedRoleIds().length === 0) { this.modalError.set('Selecciona al menos un rol.'); return; }
+
+    const sucursalIds = this.selectedSucursalIds();
+    const roleIds = this.selectedRoleIds();
+    const basePayload: any = {
+      nombre: f.nombre.trim(),
+      apellido_paterno: f.apellido_paterno.trim(),
+      apellido_materno: f.apellido_materno.trim(),
+      email: f.email.trim(),
+      telefono: f.telefono?.trim() || undefined,
+      sucursalIds,
+      activo: !!f.activo,
+    };
+    if (f.password) basePayload.password = f.password;
+
     this.saving.set(true); this.modalError.set(''); this.msg.set('');
-    const req = id ? this.api.update(id, payload) : this.api.create(payload);
-    req.subscribe({
-      next: () => { this.saving.set(false); this.showModal.set(false); this.msg.set(id ? 'Usuario actualizado.' : 'Usuario creado.'); this.load(); },
-      error: (err) => { this.saving.set(false); this.modalError.set(err?.error?.message || err?.error?.error || 'No se pudo guardar el usuario.'); },
-    });
+    try {
+      if (id) {
+        // No enviar roleIds a /user: el backend actual los guardaría con sucursal_id=null (global).
+        // Los roles por sucursal se asignan vía POST /rbac/users/:id/roles (endpoint real).
+        await firstValueFrom(this.api.update(id, basePayload));
+        await this.syncUserRoles(id, roleIds, sucursalIds);
+        this.saving.set(false);
+        this.showModal.set(false);
+        this.msg.set('Usuario actualizado.');
+        this.load();
+        return;
+      }
+
+      // No enviar roleIds a /user para evitar filas rbac_user_role con sucursal_id=null.
+      const saved: any = await firstValueFrom(this.api.create(basePayload));
+      const userId = String(saved?.id ?? '');
+      if (!userId) throw new Error('No se pudo obtener el ID del usuario creado.');
+      try {
+        await this.syncUserRoles(userId, roleIds, sucursalIds);
+      } catch (roleErr: any) {
+        try { await firstValueFrom(this.api.remove(userId)); } catch {}
+        throw new Error(this.apiError(roleErr, 'No se pudo asignar el rol/sucursal al usuario.'));
+      }
+      this.saving.set(false);
+      this.showModal.set(false);
+      this.msg.set('Usuario creado.');
+      this.load();
+    } catch (err: any) {
+      this.saving.set(false);
+      this.modalError.set(this.apiError(err, 'No se pudo guardar el usuario.'));
+    }
+  }
+
+  private async syncUserRoles(userId: string, roleIds: number[], sucursalIds: number[]): Promise<void> {
+    // Backend real (system-fac): POST /rbac/users/:id/roles reemplaza roles por scope (cia,user,sucursal).
+    // No existe DELETE; para quitar una sucursal se envía roleIds: [] en ese scope.
+    const selected = [...new Set(sucursalIds.map((n) => Number(n)))];
+    const selectedRoles = [...new Set(roleIds.map((n) => Number(n)))];
+    let previousSucursalIds: number[] = [];
+    try {
+      const res: any = await firstValueFrom(this.rbacApi.getUserRoles(userId));
+      const current = Array.isArray(res) ? res : [];
+      previousSucursalIds = [...new Set(current
+        .map((a: any) => Number(a?.sucursal?.id ?? a?.sucursalId ?? a?.sucursal_id))
+        .filter((n) => Number.isFinite(n)))];
+    } catch {
+      // Si no se puede leer, al menos aplicamos las sucursales seleccionadas.
+    }
+
+    const targetSucursalIds = [...new Set([...selected, ...previousSucursalIds])];
+    for (const sucursalId of targetSucursalIds) {
+      const desiredRoleIds = selected.includes(sucursalId) ? selectedRoles : [];
+      try {
+        await firstValueFrom(this.rbacApi.assignUserRoles(userId, { roleIds: desiredRoleIds, sucursalId }));
+      } catch (err) {
+        throw new Error(`No se pudo asignar roles en la sucursal ${sucursalId}: ${this.apiError(err)}`);
+      }
+    }
+  }
+
+  private apiError(err: any, fallback = 'Error inesperado.'): string {
+    return err?.error?.message || err?.error?.error || err?.message || fallback;
   }
 
   fullName(u: Usuario): string { return [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' '); }

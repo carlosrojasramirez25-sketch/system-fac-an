@@ -41,7 +41,7 @@ export class UserApi {
 
   list(): Observable<Usuario[]> { return this.http.get<Usuario[]>(this.baseUrl); }
   getOne(id: string): Observable<Usuario> { return this.http.get<Usuario>(`${this.baseUrl}/${id}`); }
-  create(payload: CreateUsuarioPayload): Observable<Usuario> { return this.http.post<Usuario>(this.baseUrl, payload); }
+  create(payload: CreateUsuarioPayload | FormData): Observable<Usuario> { return this.http.post<Usuario>(this.baseUrl, payload); }
   update(id: string, payload: UpdateUsuarioPayload): Observable<Usuario> { return this.http.patch<Usuario>(`${this.baseUrl}/${id}`, payload); }
   remove(id: string): Observable<unknown> { return this.http.delete(`${this.baseUrl}/${id}`); }
 }

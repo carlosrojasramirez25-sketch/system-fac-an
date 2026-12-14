@@ -186,7 +186,7 @@ export class MainLayoutComponent {
     return (items ?? [])
       .filter((i) => !hidden.has((i.code || '').toLowerCase()))
       .map((i) => ({ ...i, children: (i.children ?? []).filter((c) => !hidden.has((c.code || '').toLowerCase())) }))
-      .filter((i) => !i.children || i.children.length > 0 || !['empresa-sucursales'].includes((i.code||'').toLowerCase()));
+      .filter((i) => !i.children || i.children.length > 0 || !['empresa-sucursales'].includes((i.code || '').toLowerCase()));
   }
 
   icon(item: MenuItem): string {

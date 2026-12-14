@@ -56,6 +56,14 @@ export class AuthService {
     void this.router.navigate(['/auth/login']);
   }
 
+  setSucursal(sucursalId: string | null): void {
+    const current = this.userSignal();
+    if (!current) return;
+    const next = { ...current, sucursalId };
+    this.storage.setUser(next);
+    this.userSignal.set(next);
+  }
+
   handleAuthSuccess(response: AuthResponse): void {
     this.menuApi.clearCache();
     this.storage.setUser(response.user);
