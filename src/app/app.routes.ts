@@ -1,12 +1,7 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { AuthLayoutComponent } from './core/layout/auth-layout.component';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
-
-const placeholder = (title: string) => ({
-  loadComponent: () => import('./core/layout/placeholder.page').then((m) => m.PlaceholderPage),
-  data: { title },
-});
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -33,15 +28,15 @@ export const routes: Routes = [
       { path: 'guia-remision', redirectTo: 'guias-remision', pathMatch: 'full' },
       { path: 'clientes', loadComponent: () => import('./features/clientes/clientes.page').then((m) => m.ClientesPage) },
       { path: 'productos', loadComponent: () => import('./features/productos/productos.page').then((m) => m.ProductosPage) },
-      { path: 'inventario', ...placeholder('Inventario') },
-      { path: 'mantenimiento', ...placeholder('Mantenimiento') },
-      { path: 'categorias', ...placeholder('Categorías') },
-      { path: 'marcas', ...placeholder('Marcas') },
-      { path: 'unidades', ...placeholder('Unidades') },
-      { path: 'metodos-pago', ...placeholder('Métodos de pago') },
-      { path: 'bancos', ...placeholder('Bancos') },
-      { path: 'billeteras-digitales', ...placeholder('Billeteras digitales') },
-      { path: 'tipos-cambio', ...placeholder('Tipos de cambio') },
+      { path: 'inventario', loadComponent: () => import('./core/layout/placeholder.page').then((m) => m.PlaceholderPage), data: { title: 'Inventario' } },
+      { path: 'mantenimiento', loadComponent: () => import('./features/mantenimiento/mantenimiento.page').then((m) => m.MantenimientoPage) },
+      { path: 'categorias', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'marcas', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'unidades', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'metodos-pago', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'bancos', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'billeteras-digitales', redirectTo: 'mantenimiento', pathMatch: 'full' },
+      { path: 'tipos-cambio', redirectTo: 'mantenimiento', pathMatch: 'full' },
       { path: 'empresa', loadComponent: () => import('./features/empresa/empresa.page').then((m) => m.EmpresaPage) },
       { path: 'sucursales', redirectTo: 'empresa', pathMatch: 'full' },
       { path: 'usuarios', loadComponent: () => import('./features/usuarios/usuarios.page').then((m) => m.UsuariosPage) },
