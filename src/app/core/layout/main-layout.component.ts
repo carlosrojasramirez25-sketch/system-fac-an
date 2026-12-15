@@ -202,8 +202,11 @@ export class MainLayoutComponent {
   routeOf(item: MenuItem): string {
     const r = (item.route || '').trim();
     const path = r.startsWith('/') ? r : `/${r}`;
-    if (item.code === 'guias-remision' || item.code === 'guias_remision') return '/guias-remision';
+    const code = (item.code || '').toLowerCase();
+    if (code === 'guias-remision' || code === 'guias_remision') return '/guias-remision';
     if (path === '/guia-remision' || path === '/guias_remision') return '/guias-remision';
+    if (code === 'proforma' || code === 'proformas' || code === 'cotizacion' || code === 'cotizaciones') return '/proforma';
+    if (path === '/proformas' || path === '/cotizacion' || path === '/cotizaciones') return '/proforma';
     return path;
   }
   toggleCollapse(): void { this.collapsed.update((v) => !v); }

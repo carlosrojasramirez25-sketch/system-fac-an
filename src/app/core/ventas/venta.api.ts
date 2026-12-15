@@ -98,4 +98,8 @@ export class VentaApi {
   getSeries(tipoDocumentoCodigo: string): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/series/${encodeURIComponent(tipoDocumentoCodigo)}`);
   }
+
+  updateProformaAventa(id: string | number, payload: { tip_doc_cod: string; serie: string; correlativo: number }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/proformaAventa/${id}`, payload);
+  }
 }

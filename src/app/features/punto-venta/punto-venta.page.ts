@@ -20,8 +20,8 @@ interface CartItem { product: Product; qty: number; price: number; }
         <div class="grid gap-3 pt-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_150px_auto]">
           <div class="sm:col-span-2 xl:col-span-1">
             <div class="relative">
-              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">{{ isFactura() ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}</span>
-              <input [ngModel]="docInput()" (ngModelChange)="onDocNumberChange($event)" (focus)="docFocused.set(true)" (blur)="hideDocOptions()" (keydown)="onDocKeydown($event)" [attr.placeholder]="isFactura() ? 'Ingresar RUC (11 dígitos)...' : 'Ingresar DNI (8 dígitos)...'" autocomplete="off" inputmode="numeric" [attr.maxlength]="docMaxLen()"
+              <span class="pointer-events-none absolute left-3 top-0 z-[1] -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] leading-none text-slate-500 transition-colors peer-focus:text-blue-600">{{ isRucDoc() ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}</span>
+              <input [ngModel]="docInput()" (ngModelChange)="onDocNumberChange($event)" (focus)="docFocused.set(true)" (blur)="hideDocOptions()" (keydown)="onDocKeydown($event)" [attr.placeholder]="isRucDoc() ? 'Ingresar RUC (11 dígitos)...' : 'Ingresar DNI (8 dígitos)...'" autocomplete="off" inputmode="numeric" [attr.maxlength]="docMaxLen()"
                 class="peer h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3.5 text-sm text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/[0.08]" />
               @if (docFocused() && docMatches().length > 0) {
                 <div class="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-10px_rgba(15,23,42,0.25)]">
@@ -260,12 +260,25 @@ export class PuntoVentaPage {
   readonly docInput = signal('');
   readonly docActiveIndex = signal(-1);
   readonly paymentType = signal<'contado' | 'credito'>('contado');
-  readonly isFactura = computed(() => {
-    const sel = this.docTypes().find((t) => t.codigo === this.docType());
-    const text = `${sel?.codigo ?? ''} ${sel?.codigo_sunat ?? ''} ${sel?.sigla ?? ''} ${sel?.descripcion ?? ''} ${this.docType()}`.toUpperCase();
-    return text.includes('01') || text.includes('FACTURA') || text.includes('RUC') || sel?.sigla?.toUpperCase() === 'F';
+  readonly selectedDocType = computed(() => this.docTypes().find((t) => t.codigo === this.docType()) ?? null);
+  private readonly norm = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  readonly docKind = computed<'FACTURA' | 'BOLETA' | 'NOTA_VENTA' | 'PROFORMA' | 'OTRO'>(() => {
+    const sel = this.selectedDocType();
+    const text = this.norm(`${sel?.codigo ?? ''} ${sel?.codigo_sunat ?? ''} ${sel?.sigla ?? ''} ${sel?.descripcion ?? ''} ${this.docType()}`);
+    const sigla = this.norm(sel?.sigla);
+    if (text.includes('NOTA') && text.includes('VENTA')) return 'NOTA_VENTA';
+    if (text.includes('PROFORMA') || sigla === 'PF') return 'PROFORMA';
+    if (text.includes('01') || text.includes('FACTURA') || sigla === 'F') return 'FACTURA';
+    if (text.includes('03') || text.includes('BOLETA') || sigla === 'B') return 'BOLETA';
+    return 'OTRO';
   });
-  readonly docMaxLen = computed(() => (this.isFactura() ? 11 : 8));
+  readonly isRucDoc = computed(() => {
+    const k = this.docKind();
+    return k === 'FACTURA' || k === 'NOTA_VENTA' || k === 'PROFORMA';
+  });
+  readonly isFactura = computed(() => this.docKind() === 'FACTURA');
+  readonly isSunatDoc = computed(() => this.docKind() === 'FACTURA' || this.docKind() === 'BOLETA');
+  readonly docMaxLen = computed(() => (this.isRucDoc() ? 11 : 8));
   readonly docValid = computed(() => this.docNumber().length === this.docMaxLen());
   readonly series = signal('');
   readonly seriesList = signal<any[]>([]);
@@ -290,7 +303,7 @@ export class PuntoVentaPage {
   readonly docMatches = computed(() => {
     const raw = this.docInput().trim().toLowerCase();
     const q = raw.replace(/\D/g, '');
-    const type = this.isFactura() ? 'factura' : 'boleta';
+    const type = this.isRucDoc() ? 'factura' : 'boleta';
     if (!raw) return [];
     return this.clients().filter((c) => {
       if (c.type !== type) return false;
@@ -303,9 +316,34 @@ export class PuntoVentaPage {
   constructor() {
     this.tipoDocumentoApi.list().subscribe({
       next: (rows) => {
-        const allowed = new Set(['01', '03']);
-        const filtered = rows.filter((r) => r.activo && (allowed.has(r.codigo) || allowed.has(r.codigo_sunat ?? '')));
-        const list = filtered.length ? filtered : rows.filter((r) => r.activo);
+        const active = rows.filter((r) => r.activo);
+        const norm = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+        const keep = (r: TipoDocumento) => {
+          const code = (r.codigo ?? '').trim();
+          const sunat = (r.codigo_sunat ?? '').trim();
+          const name = norm(r.descripcion);
+          const sigla = norm(r.sigla);
+          if (code === '01' || code === '03' || sunat === '01' || sunat === '03') return true;
+          if (name.includes('NOTA') && name.includes('VENTA')) return true;
+          if (name.includes('PROFORMA')) return true;
+          if (sigla === 'NV' || sigla === 'PF') return true;
+          return false;
+        };
+        const rank = (r: TipoDocumento) => {
+          const code = (r.codigo ?? '').trim();
+          const sunat = (r.codigo_sunat ?? '').trim();
+          const name = norm(r.descripcion);
+          if (code === '03' || sunat === '03' || name.includes('BOLETA')) return 0;
+          if (code === '01' || sunat === '01' || name.includes('FACTURA')) return 1;
+          if (name.includes('NOTA') && name.includes('VENTA')) return 2;
+          if (name.includes('PROFORMA')) return 3;
+          return 9;
+        };
+        const filtered = active
+          .filter(keep)
+          .filter((r, i, arr) => arr.findIndex((x) => (x.codigo || '') === (r.codigo || '')) === i)
+          .sort((a, b) => rank(a) - rank(b) || (a.descripcion || '').localeCompare(b.descripcion || ''));
+        const list = filtered;
         if (list.length) {
           this.docTypes.set(list);
           if (!list.some((r) => r.codigo === this.docType())) this.docType.set(list[0].codigo);
@@ -318,14 +356,29 @@ export class PuntoVentaPage {
     this.loadClients();
   }
 
+  private defaultSeries(): string {
+    switch (this.docKind()) {
+      case 'FACTURA': return 'F001';
+      case 'BOLETA': return 'B001';
+      case 'NOTA_VENTA': return 'NV01';
+      case 'PROFORMA': return 'PF01';
+      default: return '001';
+    }
+  }
+
   loadSeries(): void {
+    if (!this.isSunatDoc()) {
+      this.seriesList.set([]);
+      this.series.set(this.defaultSeries());
+      return;
+    }
     const tipo = this.docType();
     this.ventaApi.getSeries(tipo).subscribe({
       next: (rows) => {
         this.seriesList.set(rows ?? []);
-        this.series.set(rows?.[0]?.serie ?? (this.isFactura() ? 'F001' : 'B001'));
+        this.series.set(rows?.[0]?.serie ?? this.defaultSeries());
       },
-      error: () => { this.seriesList.set([]); this.series.set(this.isFactura() ? 'F001' : 'B001'); },
+      error: () => { this.seriesList.set([]); this.series.set(this.defaultSeries()); },
     });
   }
 
@@ -430,12 +483,12 @@ export class PuntoVentaPage {
 
   onDocNumberChange(value: string): void {
     const digits = value.replace(/\D/g, '');
-    const max = this.isFactura() ? 11 : 8;
+    const max = this.isRucDoc() ? 11 : 8;
     const next = digits.slice(0, max);
     this.docInput.set(next);
     this.docActiveIndex.set(0);
     this.docNumber.set(next);
-    const type = this.isFactura() ? 'factura' : 'boleta';
+    const type = this.isRucDoc() ? 'factura' : 'boleta';
     const exact = this.clients().find((c) => c.type === type && c.doc === next);
     this.customerName.set(exact ? exact.name : '');
     this.selectedClientId.set(exact ? exact.id : null);
@@ -505,8 +558,8 @@ export class PuntoVentaPage {
   cobrar(): void {
     this.saleError.set(''); this.saleSuccess.set('');
     if (!this.cart().length) { this.saleError.set('Agrega al menos un producto.'); return; }
-    if (!this.docValid()) { this.saleError.set(`Ingresa un ${this.isFactura() ? 'RUC' : 'DNI'} válido.`); return; }
-    const type = this.isFactura() ? 'factura' : 'boleta';
+    if (!this.docValid()) { this.saleError.set(`Ingresa un ${this.isRucDoc() ? 'RUC' : 'DNI'} válido.`); return; }
+    const type = this.isRucDoc() ? 'factura' : 'boleta';
     const doc = this.docNumber();
     const clientId = this.selectedClientId() ?? this.clients().find((c) => c.type === type && c.doc === doc)?.id ?? null;
     if (!clientId) { this.saleError.set('Selecciona un cliente registrado (usa el buscador del documento).'); return; }

@@ -2,6 +2,7 @@
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from '../../core/ventas/venta.api';
+import { TipoDocumentoApi } from '../../core/catalogos/tipo-documento.api';
 
 @Component({
   selector: 'app-ventas-page',
@@ -42,10 +43,13 @@ import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from
 
         <div class="flex flex-col gap-3 border-b border-slate-300 bg-[#f8f9fa] px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex flex-1 flex-col gap-3 md:flex-row md:items-center md:flex-wrap">
-            <select [ngModel]="tipoFilter()" (ngModelChange)="onTipoChange($event)" class="h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] text-slate-700 outline-none transition hover:border-slate-400 focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10 md:w-44">
+            <select [ngModel]="tipoFilter()" (ngModelChange)="onTipoChange($event)" class="h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] text-slate-700 outline-none transition hover:border-slate-400 focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10 md:w-48">
               <option value="">Tipo: Todos</option>
               <option value="01">Factura</option>
               <option value="03">Boleta</option>
+              <option value="07">Nota de crédito</option>
+              <option value="08">Nota de débito</option>
+              <option value="NV">Nota de venta</option>
             </select>
             <input [ngModel]="serieFilter()" (ngModelChange)="onSerieChange($event)" type="text" placeholder="Serie (F001/B001)"
               class="h-9 w-full rounded border border-slate-300 bg-white px-3 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10 md:w-36" />
@@ -179,6 +183,10 @@ import { VentaApi, type VentaListItem, type VentaDetail, type VentaEstado } from
 })
 export class VentasPage {
   private readonly api = inject(VentaApi);
+  private readonly tipoDocumentoApi = inject(TipoDocumentoApi);
+  private readonly proformaCodes = signal<Set<string>>(new Set());
+  private readonly nvCodes = signal<Set<string>>(new Set());
+  private readonly codeByKind = { '01': [] as string[], '03': [] as string[], '07': [] as string[], '08': [] as string[], NV: [] as string[] };
 
   readonly estadoTabs: { label: string; value: 'TODOS' | VentaEstado }[] = [
     { label: 'Todas', value: 'TODOS' },
@@ -197,7 +205,7 @@ export class VentasPage {
   readonly search = signal('');
   readonly serieFilter = signal('');
   readonly correlativoFilter = signal('');
-  readonly tipoFilter = signal<'' | '01' | '03'>('');
+  readonly tipoFilter = signal<'' | '01' | '03' | '07' | '08' | 'NV'>('');
   readonly estadoFilter = signal<'TODOS' | VentaEstado>('TODOS');
   readonly sumTotal = signal(0);
   readonly sumIgv = signal(0);
@@ -208,35 +216,163 @@ export class VentasPage {
   readonly detailLoading = signal(false);
   readonly detailError = signal('');
 
-  constructor() { this.load(); }
+  constructor() { this.loadTipos(); }
+
+  private loadTipos(): void {
+    this.tipoDocumentoApi.list().subscribe({
+      next: (rows) => {
+        const proforma = new Set<string>();
+        const nv = new Set<string>();
+        this.codeByKind['01'] = []; this.codeByKind['03'] = []; this.codeByKind['07'] = []; this.codeByKind['08'] = []; this.codeByKind.NV = [];
+        for (const r of rows ?? []) {
+          const code = this.norm(r.codigo);
+          const desc = this.norm(r.descripcion);
+          const sigla = this.norm(r.sigla);
+          const isFactura = code === '01' || sigla === 'F' || desc.includes('FACTURA');
+          const isBoleta = code === '03' || sigla === 'B' || desc.includes('BOLETA');
+          const isNC = code === '07' || (desc.includes('NOTA') && desc.includes('CREDITO'));
+          const isND = code === '08' || (desc.includes('NOTA') && desc.includes('DEBITO'));
+          if (isFactura) { this.codeByKind['01'].push(code); continue; }
+          if (isBoleta) { this.codeByKind['03'].push(code); continue; }
+          if (isNC) { this.codeByKind['07'].push(code); continue; }
+          if (isND) { this.codeByKind['08'].push(code); continue; }
+          const isNV = (desc.includes('NOTA') && desc.includes('VENTA')) || sigla === 'NV' || code === 'NV' || code === 'NOTA_VENTA' || code === 'NOTA VENTA';
+          const isProforma = desc.includes('PROFORMA') || desc.includes('COTIZ') || sigla === 'PF' || sigla === 'COT' || code === 'PF' || code.startsWith('PROF') || code.startsWith('COT');
+          if (isNV) { nv.add(code); this.codeByKind.NV.push(code); continue; }
+          if (isProforma) { proforma.add(code); continue; }
+          // desconocido no-SUNAT: por defecto proforma (no venta)
+          proforma.add(code);
+        }
+        this.proformaCodes.set(proforma);
+        this.nvCodes.set(nv);
+        this.load();
+      },
+      error: () => this.load(),
+    });
+  }
+
+  private norm(v: unknown): string {
+    return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  }
+
+  private isFactura(v: VentaListItem): boolean {
+    const code = this.norm(v.tipo_documento_codigo); const desc = this.norm(v.tipo_documento?.descripcion); const sigla = this.norm(v.tipo_documento?.sigla);
+    return code === '01' || sigla === 'F' || (desc.includes('FACTURA') && !desc.includes('NOTA'));
+  }
+  private isBoleta(v: VentaListItem): boolean {
+    const code = this.norm(v.tipo_documento_codigo); const desc = this.norm(v.tipo_documento?.descripcion); const sigla = this.norm(v.tipo_documento?.sigla);
+    return code === '03' || sigla === 'B' || (desc.includes('BOLETA') && !desc.includes('NOTA'));
+  }
+  private isNC(v: VentaListItem): boolean {
+    const code = this.norm(v.tipo_documento_codigo); const desc = this.norm(v.tipo_documento?.descripcion);
+    return code === '07' || (desc.includes('NOTA') && desc.includes('CREDITO'));
+  }
+  private isND(v: VentaListItem): boolean {
+    const code = this.norm(v.tipo_documento_codigo); const desc = this.norm(v.tipo_documento?.descripcion);
+    return code === '08' || (desc.includes('NOTA') && desc.includes('DEBITO'));
+  }
+  private isProforma(v: VentaListItem): boolean {
+    const code = this.norm(v.tipo_documento_codigo);
+    if (this.proformaCodes().has(code)) return true;
+    if (this.nvCodes().has(code)) return false;
+    const sigla = this.norm(v.tipo_documento?.sigla);
+    const desc = this.norm(v.tipo_documento?.descripcion);
+    const serie = this.norm(v.serie);
+    if (this.isFactura(v) || this.isBoleta(v) || this.isNC(v) || this.isND(v)) return false;
+    const looksProforma = code === 'PROFORMA' || code === 'PF' || code === 'PROF' || code.startsWith('PROF') || code.startsWith('COT')
+      || sigla === 'PF' || sigla === 'PROF' || sigla === 'COT'
+      || desc.includes('PROFORMA') || desc.includes('COTIZ') || desc.includes('PRESUP')
+      || serie.startsWith('PF') || serie.startsWith('COT') || serie.startsWith('PROF');
+    if (looksProforma) return true;
+    const looksNV = code === 'NV' || code === 'NOTA_VENTA' || code === 'NOTA VENTA' || sigla === 'NV' || (desc.includes('NOTA') && desc.includes('VENTA')) || serie.startsWith('NV');
+    if (looksNV) return false;
+    // desconocido: no forzar a proforma (evita ocultar ventas)
+    return false;
+  }
+  private isNotaVenta(v: VentaListItem): boolean {
+    if (this.isFactura(v) || this.isBoleta(v) || this.isNC(v) || this.isND(v) || this.isProforma(v)) return false;
+    return true;
+  }
+
+  private isAllowedVentaTipo(v: VentaListItem): boolean {
+    return !this.isProforma(v);
+  }
+
+  private matchesTipoFilter(v: VentaListItem): boolean {
+    const tf = this.tipoFilter();
+    if (!tf) return true;
+    if (tf === '01') return this.isFactura(v);
+    if (tf === '03') return this.isBoleta(v);
+    if (tf === '07') return this.isNC(v);
+    if (tf === '08') return this.isND(v);
+    if (tf === 'NV') return this.isNotaVenta(v);
+    return this.norm(v.tipo_documento_codigo) === this.norm(tf);
+  }
 
   load(): void {
     this.loading.set(true); this.loadError.set('');
-    const filter: any = { page: this.page(), limit: this.limit };
-    const q = this.search().trim(); if (q) filter.search = q;
-    const serie = this.serieFilter().trim(); if (serie) filter.serie = serie;
-    const corr = this.correlativoFilter().trim(); if (corr && /^\d+$/.test(corr)) filter.correlativo = Number(corr);
-    if (this.tipoFilter()) filter.tipo_documento_codigo = this.tipoFilter();
-    if (this.estadoFilter() !== 'TODOS') filter.estado = this.estadoFilter();
-    this.api.list(filter).subscribe({
-      next: (res) => {
-        this.ventas.set(res.data ?? []);
-        this.total.set(res.meta?.total ?? res.data?.length ?? 0);
-        this.lastPage.set(res.meta?.lastPage ?? 1);
-        this.sumTotal.set(this.toNum(res.summary?.total));
-        this.sumIgv.set(this.toNum(res.summary?.igv));
-        this.sumSaldo.set(this.toNum(res.summary?.saldo));
-        this.loading.set(false);
-      },
-      error: (err) => { this.ventas.set([]); this.total.set(0); this.lastPage.set(1); this.sumTotal.set(0); this.sumIgv.set(0); this.sumSaldo.set(0); this.loading.set(false); this.loadError.set(err?.error?.message || err?.error?.error || 'No se pudo cargar ventas.'); },
-    });
+    const tipo = this.tipoFilter();
+    const q = this.search().trim();
+    const serie = this.serieFilter().trim();
+    const corrRaw = this.correlativoFilter().trim();
+    const corr = (corrRaw && /^\d+$/.test(corrRaw)) ? Number(corrRaw) : undefined;
+
+    const known = tipo ? (this.codeByKind[tipo] ?? []) : [];
+    const codes = (tipo ? (known.length ? known : ['']) : ['']).filter((c, i, a) => a.indexOf(c) === i);
+
+    let pending = codes.length;
+    const all: VentaListItem[] = [];
+    let baseTotal = 0; let baseLast = 1; let sumTotal = 0; let sumIgv = 0; let sumSaldo = 0; let hadError = '';
+    const finish = () => {
+      pending -= 1;
+      if (pending > 0) return;
+      const uniq = new Map<string, VentaListItem>();
+      for (const v of all) {
+        if (!this.isAllowedVentaTipo(v)) continue;
+        if (!this.matchesTipoFilter(v)) continue;
+        uniq.set(String(v.id), v);
+      }
+      const data = Array.from(uniq.values()).sort((a, b) => String(b.fecha_emision || '').localeCompare(String(a.fecha_emision || '')));
+      const filteredByTipo = !!tipo;
+      this.ventas.set(data);
+      this.total.set(filteredByTipo ? data.length : baseTotal);
+      this.lastPage.set(filteredByTipo ? 1 : baseLast);
+      this.sumTotal.set(filteredByTipo ? data.reduce((a, v) => a + this.toNum(v.total), 0) : sumTotal);
+      this.sumIgv.set(filteredByTipo ? 0 : sumIgv);
+      this.sumSaldo.set(filteredByTipo ? data.reduce((a, v) => a + this.toNum(v.saldo), 0) : sumSaldo);
+      this.loading.set(false);
+      if (!data.length && hadError) this.loadError.set(hadError);
+    };
+
+    for (const code of codes) {
+      const filter: any = { page: (tipo ? 1 : this.page()), limit: (tipo ? 200 : this.limit) };
+      if (q) filter.search = q;
+      if (serie) filter.serie = serie;
+      if (corr) filter.correlativo = corr;
+      if (code) filter.tipo_documento_codigo = code;
+      if (this.estadoFilter() !== 'TODOS') filter.estado = this.estadoFilter();
+      this.api.list(filter).subscribe({
+        next: (res) => {
+          all.push(...(res.data ?? []));
+          if (!code && !tipo) {
+            baseTotal = res.meta?.total ?? (res.data?.length ?? 0);
+            baseLast = res.meta?.lastPage ?? 1;
+            sumTotal = this.toNum(res.summary?.total);
+            sumIgv = this.toNum(res.summary?.igv);
+            sumSaldo = this.toNum(res.summary?.saldo);
+          }
+          finish();
+        },
+        error: (err) => { hadError = err?.error?.message || err?.error?.error || 'No se pudo cargar ventas.'; finish(); },
+      });
+    }
   }
 
   setEstadoFilter(v: 'TODOS' | VentaEstado): void { this.estadoFilter.set(v); this.page.set(1); this.load(); }
   onSearchChange(v: string): void { this.search.set(v); this.debounceLoad(); }
   onSerieChange(v: string): void { this.serieFilter.set(v); this.debounceLoad(); }
   onCorrelativoChange(v: string): void { this.correlativoFilter.set(v.replace(/\D/g, '')); this.debounceLoad(); }
-  onTipoChange(v: '' | '01' | '03'): void { this.tipoFilter.set(v); this.page.set(1); this.load(); }
+  onTipoChange(v: '' | '01' | '03' | '07' | '08' | 'NV'): void { this.tipoFilter.set(v); this.page.set(1); this.load(); }
   private debounceLoad(): void { if (this.searchTimer) clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => { this.page.set(1); this.load(); }, 300); }
   clearFilters(): void { this.search.set(''); this.serieFilter.set(''); this.correlativoFilter.set(''); this.tipoFilter.set(''); this.estadoFilter.set('TODOS'); this.page.set(1); this.load(); }
 
@@ -258,7 +394,15 @@ export class VentasPage {
   closeDetalle(): void { this.selected.set(null); this.detailError.set(''); }
 
   toNum(v: unknown): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }
-  tipoLabel(code: string): string { if (code === '01') return 'Factura'; if (code === '03') return 'Boleta'; return code || 'â€”'; }
+  tipoLabel(code: string): string {
+    const c = (code || '').toUpperCase();
+    if (c === '01') return 'Factura';
+    if (c === '03') return 'Boleta';
+    if (c === '07') return 'Nota de crédito';
+    if (c === '08') return 'Nota de débito';
+    if (c === 'NV' || c.includes('NOTA DE VENTA')) return 'Nota de venta';
+    return code || '—';
+  }
   estadoLabel(v?: string): string { return ({ BORRADOR: 'Borrador', EMITIDO: 'Emitido', ANULADO: 'Anulado' } as Record<string,string>)[v ?? ''] ?? (v || 'â€”'); }
   estadoBadge(v?: string): string { return ({ BORRADOR: 'bg-slate-200 text-slate-700', EMITIDO: 'bg-emerald-100 text-emerald-800', ANULADO: 'bg-red-100 text-red-700' } as Record<string,string>)[v ?? ''] ?? 'bg-slate-100 text-slate-700'; }
   sunatLabel(v?: string): string { return ({ PENDIENTE_ENVIO: 'Pendiente', ENVIADO: 'Enviado', ACEPTADO: 'Aceptado', RECHAZADO: 'Rechazado', ANULADO: 'Anulado', OBSERVADO: 'Observado', ERROR: 'Error' } as Record<string,string>)[v ?? ''] ?? (v || 'â€”'); }

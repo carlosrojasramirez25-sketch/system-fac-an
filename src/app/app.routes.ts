@@ -23,6 +23,8 @@ export const routes: Routes = [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
       { path: 'punto-venta', loadComponent: () => import('./features/punto-venta/punto-venta.page').then((m) => m.PuntoVentaPage) },
       { path: 'ventas', loadComponent: () => import('./features/ventas/ventas.page').then((m) => m.VentasPage) },
+      { path: 'proforma', loadComponent: () => import('./features/proformas/proformas.page').then((m) => m.ProformasPage) },
+      { path: 'proformas', redirectTo: 'proforma', pathMatch: 'full' },
       { path: 'compras', loadComponent: () => import('./features/compras/compras.page').then((m) => m.ComprasPage) },
       { path: 'guias-remision', loadComponent: () => import('./features/guias-remision/guias-remision.page').then((m) => m.GuiasRemisionPage) },
       { path: 'guia-remision', redirectTo: 'guias-remision', pathMatch: 'full' },
