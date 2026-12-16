@@ -705,7 +705,7 @@ export class ComprasPage {
 
   canSave(): boolean {
     return !!this.formProveedor().trim() && /^\d{11}$/.test(this.formRuc().trim()) && !!this.formSerie().trim() && !!this.formNumero().trim()
-      && this.formItems().some((i) => i.producto.trim() && Number(i.cantidad) > 0) && !this.rucLookupLoading();
+      && this.formItems().some((i) => !!i.producto_id && i.producto.trim() && Number(i.cantidad) > 0) && !this.rucLookupLoading();
   }
 
   onRucChange(value: string): void {
@@ -789,7 +789,10 @@ export class ComprasPage {
   }
 
   saveCreate(): void {
-    if (!this.canSave() || this.saving()) { this.formError.set('Ingresa un RUC válido (SUNAT), comprobante y al menos una línea válida.'); return; }
+    const detalles = this.formItems()
+      .filter((i) => !!i.producto_id && i.producto.trim() && Number(i.cantidad) > 0)
+      .map((i) => ({ producto_id: Number(i.producto_id), producto_nombre: i.producto.trim(), cantidad: Number(i.cantidad) || 0, costo_unitario: Number(i.costo) || 0 }));
+    if (!this.canSave() || this.saving() || detalles.length === 0) { this.formError.set('Ingresa un RUC válido (SUNAT), comprobante y al menos un producto válido.'); return; }
     const payload: CreateCompraPayload = {
       proveedor_nombre: this.formProveedor().trim(),
       proveedor_ruc: this.formRuc().trim() || undefined,
@@ -801,9 +804,7 @@ export class ComprasPage {
       almacen: this.formAlmacen() || undefined,
       moneda: this.formMoneda(),
       observacion: this.formObservacion().trim() || undefined,
-      detalles: this.formItems()
-        .filter((i) => i.producto.trim() && Number(i.cantidad) > 0)
-        .map((i) => ({ producto_id: i.producto_id, producto_nombre: i.producto.trim(), cantidad: Number(i.cantidad) || 0, costo_unitario: Number(i.costo) || 0 })),
+      detalles,
     };
 
     this.saving.set(true);

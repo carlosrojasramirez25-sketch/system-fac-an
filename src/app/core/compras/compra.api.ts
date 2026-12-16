@@ -57,7 +57,7 @@ export interface CreateCompraPayload {
   almacen?: string;
   moneda: 'PEN' | 'USD';
   observacion?: string;
-  detalles: { producto_nombre: string; cantidad: number; costo_unitario: number }[];
+  detalles: { producto_id: number; producto_nombre: string; cantidad: number; costo_unitario: number }[];
 }
 
 @Injectable({ providedIn: 'root' })
