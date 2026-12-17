@@ -75,8 +75,10 @@ export class AuthService {
 
   handleAuthSuccess(response: AuthResponse): void {
     this.menuApi.clearCache();
-    this.storage.setUser(response.user);
-    this.userSignal.set(response.user);
+    const perms = response.permissions ?? (response.user as any)?.permissions;
+    const user = (Array.isArray(perms) ? { ...response.user, permissions: perms } : { ...response.user }) as AuthUser;
+    this.storage.setUser(user);
+    this.userSignal.set(user);
   }
 
   private clearSession(): void {

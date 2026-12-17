@@ -48,8 +48,10 @@ export interface AuthUser {
   nombre?: string;
   apellido_paterno?: string;
   apellido_materno?: string;
+  permissions?: string[];
 }
 
 export interface AuthResponse {
   user: AuthUser;
+  permissions?: string[];
 }

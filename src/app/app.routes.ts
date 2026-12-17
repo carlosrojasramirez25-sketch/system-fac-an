@@ -1,5 +1,5 @@
 ﻿import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
 import { AuthLayoutComponent } from './core/layout/auth-layout.component';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
 
@@ -19,6 +19,7 @@ export const routes: Routes = [
     path: '',
     component: MainLayoutComponent,
     canActivate: [authGuard],
+    canActivateChild: [permissionGuard],
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
       { path: 'punto-venta', loadComponent: () => import('./features/punto-venta/punto-venta.page').then((m) => m.PuntoVentaPage) },

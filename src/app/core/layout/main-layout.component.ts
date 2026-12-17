@@ -1,9 +1,10 @@
 ﻿import { Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
+import { catchError, filter, map, of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { MenuApi, MenuItem } from './menu.api';
+import { PermissionService } from '../auth/permission.service';
 import { ContextBadgeComponent } from './context-badge.component';
 
 type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
@@ -104,7 +105,12 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
           </button>
         </div>
-        <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]"><router-outlet /></div></main>
+        <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]">
+          @if (accessDenied()) {
+            <div class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">No tienes permisos para acceder a esa sección.</div>
+          }
+          <router-outlet />
+        </div></main>
       </div>
     </div>
     <app-context-badge />
@@ -113,11 +119,24 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
 export class MainLayoutComponent {
   private readonly auth = inject(AuthService);
   private readonly menuApi = inject(MenuApi);
+  private readonly perms = inject(PermissionService);
+  private readonly router = inject(Router);
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
   readonly user = this.auth.user;
   private readonly rawMenu = toSignal(this.menuApi.getMenu(true).pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
-  readonly menu = computed(() => this.filterMenu(this.rawMenu()));
+  readonly menu = computed(() => {
+    const filtered = this.filterMenu(this.rawMenu());
+    this.perms.setMenu(filtered);
+    return filtered;
+  });
+  readonly accessDenied = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(() => this.router.url.includes('denied=1')),
+    ),
+    { initialValue: typeof window !== 'undefined' && window.location.search.includes('denied=1') },
+  );
 
   readonly planMode = signal<PlanMode>(this.readPlanMode());
   readonly planLabel = computed(() => {
@@ -183,14 +202,15 @@ export class MainLayoutComponent {
 
   private filterMenu(items: MenuItem[]): MenuItem[] {
     const hidden = new Set(['sucursales', 'sucursal', 'empresa-sucursales', 'categorias', 'marcas', 'unidades', 'metodos-pago', 'bancos', 'billeteras', 'billeteras-digitales', 'tipos-cambio']);
+    const canShow = (i: MenuItem) => !hidden.has((i.code || '').toLowerCase()) && this.perms.hasAny(i.permissions);
     return (items ?? [])
-      .filter((i) => !hidden.has((i.code || '').toLowerCase()))
+      .filter(canShow)
       .map((i) => {
         const code = (i.code || '').toLowerCase();
         if (code === 'mantenimiento') return { ...i, route: '/mantenimiento', children: [] as MenuItem[] };
-        return { ...i, children: (i.children ?? []).filter((c) => !hidden.has((c.code || '').toLowerCase())) };
+        return { ...i, children: (i.children ?? []).filter(canShow) };
       })
-      .filter((i) => !i.children || i.children.length > 0 || !['empresa-sucursales'].includes((i.code || '').toLowerCase()));
+      .filter((i) => (i.children?.length ?? 0) > 0 || !!(i.route || '').trim());
   }
 
   icon(item: MenuItem): string {
