@@ -475,7 +475,7 @@ export class ComprasPage {
   readonly formNumero = signal('');
   readonly formFecha = signal(this.today());
   readonly formVence = signal(this.today());
-  readonly formAlmacen = signal('AlmacÃ©n principal');
+  readonly formAlmacen = signal('Almacén principal');
   readonly formMoneda = signal<'PEN' | 'USD'>('PEN');
   readonly formObservacion = signal('');
   readonly formError = signal('');

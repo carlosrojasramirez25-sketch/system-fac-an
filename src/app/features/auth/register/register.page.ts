@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CiaApi } from '../../../core/auth/cia.api';
 import { PlanApi, PlanResponse } from '../../../core/auth/plan.api';
+import { ConsultaApi } from '../../../core/consulta/consulta.api';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const password = group.get('password')?.value;
@@ -28,6 +29,7 @@ export class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly ciaApi = inject(CiaApi);
   private readonly planApi = inject(PlanApi);
+  private readonly consultaApi = inject(ConsultaApi);
   private readonly router = inject(Router);
 
   readonly step = signal<Step>(1);
@@ -40,6 +42,9 @@ export class RegisterPage {
   readonly logoFile = signal<File | null>(null);
   readonly planes = signal<PlanResponse[]>([]);
   readonly planesLoading = signal(true);
+  readonly consultandoRuc = signal(false);
+  readonly rucError = signal('');
+  readonly rucMsg = signal('');
 
   constructor() {
     this.planApi.list().pipe(finalize(() => this.planesLoading.set(false))).subscribe({
@@ -108,6 +113,36 @@ export class RegisterPage {
     this.logoFile.set(null);
     this.logoPreview.set(null);
     this.companyForm.controls.logo_url.setValue('');
+  }
+
+  onRucInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = (input.value || '').replace(/\D/g, '').slice(0, 11);
+    this.companyForm.controls.ruc.setValue(clean);
+    this.rucError.set('');
+    this.rucMsg.set('');
+  }
+
+  consultarRuc(): void {
+    const ruc = (this.companyForm.controls.ruc.value || '').trim();
+    if (!/^\d{11}$/.test(ruc)) { this.rucError.set('Ingresa un RUC de 11 dígitos.'); this.rucMsg.set(''); return; }
+    this.consultandoRuc.set(true); this.rucError.set(''); this.rucMsg.set('');
+    this.consultaApi.consultarRuc(ruc).subscribe({
+      next: (res) => {
+        this.companyForm.patchValue({
+          ruc: res.ruc || ruc,
+          razon_social: res.razon_social || this.companyForm.controls.razon_social.value,
+          direccion: res.direccion || this.companyForm.controls.direccion.value,
+          ubigeo: res.ubigeo || this.companyForm.controls.ubigeo.value,
+        });
+        this.consultandoRuc.set(false);
+        this.rucMsg.set(res.es_baja ? `Encontrado (estado: ${res.estado || 'BAJA'})` : `Encontrado: ${res.condicion || res.estado || 'ACTIVO'}`);
+      },
+      error: (err) => {
+        this.consultandoRuc.set(false);
+        this.rucError.set(this.apiError(err, 'No se pudo consultar el RUC.'));
+      },
+    });
   }
 
   next(): void {
@@ -248,7 +283,12 @@ export class RegisterPage {
     if (err instanceof HttpErrorResponse) {
       const msg = err.error?.message;
       if (Array.isArray(msg)) return msg.join(', ');
-      if (typeof msg === 'string' && msg) return msg;
+      if (typeof msg === 'string' && msg && !msg.toLowerCase().includes('json.parse') && !msg.toLowerCase().includes('unexpected token')) return msg;
+      if (err.status === 401) return 'El servicio de consulta RUC requiere sesión iniciada.';
+      if (err.status === 404) return 'Servicio de consulta RUC no disponible en el backend.';
+      if (err.status === 0) return 'No se pudo conectar con el servidor (reinicia ng serve).';
+      if (typeof err.error === 'string' && err.error.trim() && !err.error.trim().startsWith('{') && !err.error.trim().startsWith('<')) return err.error.slice(0, 120);
+      if (err.status) return fallback + ' (HTTP ' + err.status + ')';
     }
     return fallback;
   }

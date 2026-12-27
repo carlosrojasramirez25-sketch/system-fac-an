@@ -30,27 +30,27 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
             </div>
             @if (!collapsed()) {
               <div class="min-w-0">
-                <p class="m-0 truncate text-[15px] font-bold tracking-[-0.01em] text-white">FacturaciÃ³n</p>
+                <p class="m-0 truncate text-[15px] font-bold tracking-[-0.01em] text-white">Facturación</p>
                 <p class="m-0 truncate text-[11px] font-medium uppercase tracking-[0.16em] text-blue-200/70">System</p>
               </div>
             }
           </div>
           @if (!collapsed()) {
-            <button type="button" (click)="toggleCollapse()" class="hidden h-8 w-8 place-items-center rounded-lg text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Ocultar menÃº">
+            <button type="button" (click)="toggleCollapse()" class="hidden h-8 w-8 place-items-center rounded-lg text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Ocultar menú">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
             </button>
           }
         </div>
 
         @if (collapsed()) {
-          <button type="button" (click)="toggleCollapse()" class="mx-auto mt-3 hidden h-9 w-9 place-items-center rounded-xl text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Mostrar menÃº">
+          <button type="button" (click)="toggleCollapse()" class="mx-auto mt-3 hidden h-9 w-9 place-items-center rounded-xl text-blue-200/70 transition hover:bg-white/10 hover:text-white lg:grid" aria-label="Mostrar menú">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
           </button>
         }
 
         <nav class="flex-1 overflow-y-auto px-3 py-5">
           @if (!collapsed()) {
-            <p class="m-0 mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">MenÃº principal</p>
+            <p class="m-0 mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Menú principal</p>
           }
           <div class="space-y-1">
             @for (item of menu(); track item.code) {
@@ -91,7 +91,7 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
                   <button type="button" (click)="cyclePlanMode()" class="text-[10px] font-medium text-blue-200/55 transition hover:text-white" title="Cambiar modo">Cambiar</button>
                 </div>
               </div>
-              <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-blue-200/60 transition hover:bg-red-500/10 hover:text-red-300" title="Cerrar sesiÃ³n">
+              <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-blue-200/60 transition hover:bg-red-500/10 hover:text-red-300" title="Cerrar sesión">
                 <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3.25h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21.25h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
               </button>
             }
@@ -101,7 +101,7 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
 
       <div class="flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-out" [class]="contentMargin()">
         <div class="sticky top-0 z-30 flex items-center px-3 pt-3 sm:px-4 lg:hidden">
-          <button type="button" (click)="toggleMobile()" class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900" aria-label="Abrir menÃº">
+          <button type="button" (click)="toggleMobile()" class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900" aria-label="Abrir menú">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
           </button>
         </div>
