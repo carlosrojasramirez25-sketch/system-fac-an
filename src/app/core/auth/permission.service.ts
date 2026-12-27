@@ -9,12 +9,14 @@ export class PermissionService {
   private readonly menuApi = inject(MenuApi);
   private readonly menuItems = signal<MenuItem[]>([]);
   private loaded = false;
+  private menuSig = '';
 
   constructor() {
     effect(() => {
       if (!this.auth.isAuthenticated()) {
         this.menuItems.set([]);
         this.loaded = false;
+        this.menuSig = '';
       }
     });
   }
@@ -30,7 +32,11 @@ export class PermissionService {
   });
 
   setMenu(items: MenuItem[]): void {
-    this.menuItems.set(items ?? []);
+    const next = items ?? [];
+    const sig = JSON.stringify(next.map((i) => [i.code, i.route, i.permissions, (i.children ?? []).map((c) => [c.code, c.route, c.permissions])]));
+    if (sig === this.menuSig) return;
+    this.menuSig = sig;
+    this.menuItems.set(next);
     this.loaded = true;
   }
 

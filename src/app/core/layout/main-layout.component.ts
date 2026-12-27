@@ -125,11 +125,7 @@ export class MainLayoutComponent {
   readonly mobileOpen = signal(false);
   readonly user = this.auth.user;
   private readonly rawMenu = toSignal(this.menuApi.getMenu(true).pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
-  readonly menu = computed(() => {
-    const filtered = this.filterMenu(this.rawMenu());
-    this.perms.setMenu(filtered);
-    return filtered;
-  });
+  readonly menu = computed(() => this.filterMenu(this.rawMenu()));
   readonly accessDenied = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -156,6 +152,9 @@ export class MainLayoutComponent {
     effect(() => {
       const key = this.planStorageKey();
       if (typeof localStorage !== 'undefined') localStorage.setItem(key, this.planMode());
+    });
+    effect(() => {
+      this.perms.setMenu(this.rawMenu());
     });
   }
 
