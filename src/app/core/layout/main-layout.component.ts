@@ -1,4 +1,4 @@
-﻿import { Component, computed, effect, inject, signal } from '@angular/core';
+﻿import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, filter, map, of } from 'rxjs';
@@ -124,8 +124,8 @@ export class MainLayoutComponent {
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
   readonly user = this.auth.user;
-  private readonly rawMenu = toSignal(this.menuApi.getMenu(true).pipe(catchError(() => of([] as MenuItem[]))), { initialValue: [] as MenuItem[] });
-  readonly menu = computed(() => this.filterMenu(this.rawMenu()));
+  private readonly rawMenu = toSignal(this.menuApi.getMenu(true).pipe(catchError(() => of([] as MenuItem[]))));
+  readonly menu = computed(() => this.filterMenu(this.rawMenu() ?? []));
   readonly accessDenied = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -150,11 +150,12 @@ export class MainLayoutComponent {
 
   constructor() {
     effect(() => {
-      const key = this.planStorageKey();
-      if (typeof localStorage !== 'undefined') localStorage.setItem(key, this.planMode());
+      const items = this.rawMenu();
+      if (items !== undefined) untracked(() => this.perms.setMenu(this.filterMenu(items)));
     });
     effect(() => {
-      this.perms.setMenu(this.rawMenu());
+      const key = this.planStorageKey();
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, this.planMode());
     });
   }
 

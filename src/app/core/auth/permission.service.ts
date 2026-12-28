@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { catchError, map, of, tap } from 'rxjs';
+import { catchError, map, of, tap, timeout } from 'rxjs';
 import { AuthService } from './auth.service';
 import { MenuApi, MenuItem } from '../layout/menu.api';
 
@@ -43,6 +43,7 @@ export class PermissionService {
   ensureLoaded() {
     if (this.loaded) return of(this.menuItems());
     return this.menuApi.getMenu().pipe(
+      timeout(5000),
       tap((items) => { this.menuItems.set(items ?? []); this.loaded = true; }),
       catchError(() => { this.loaded = true; return of([] as MenuItem[]); }),
     );
