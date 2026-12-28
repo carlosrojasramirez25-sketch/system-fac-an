@@ -1,4 +1,4 @@
-﻿import { Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
 import { AuthLayoutComponent } from './core/layout/auth-layout.component';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
@@ -31,7 +31,11 @@ export const routes: Routes = [
       { path: 'guia-remision', redirectTo: 'guias-remision', pathMatch: 'full' },
       { path: 'clientes', loadComponent: () => import('./features/clientes/clientes.page').then((m) => m.ClientesPage) },
       { path: 'productos', loadComponent: () => import('./features/productos/productos.page').then((m) => m.ProductosPage) },
-      { path: 'inventario', loadComponent: () => import('./core/layout/placeholder.page').then((m) => m.PlaceholderPage), data: { title: 'Inventario' } },
+      { path: 'inventario', loadComponent: () => import('./features/kardex/kardex.page').then((m) => m.KardexPage) },
+      { path: 'kardex', redirectTo: 'inventario', pathMatch: 'full' },
+      { path: 'caja-chica', loadComponent: () => import('./features/caja-chica/caja-chica.page').then((m) => m.CajaChicaPage) },
+      { path: 'caja', redirectTo: 'caja-chica', pathMatch: 'full' },
+      { path: 'pagos-proveedor', loadComponent: () => import('./features/pagos-proveedor/pagos-proveedor.page').then((m) => m.PagosProveedorPage) },
       { path: 'mantenimiento', loadComponent: () => import('./features/mantenimiento/mantenimiento.page').then((m) => m.MantenimientoPage) },
       { path: 'categorias', redirectTo: 'mantenimiento', pathMatch: 'full' },
       { path: 'marcas', redirectTo: 'mantenimiento', pathMatch: 'full' },
@@ -43,6 +47,8 @@ export const routes: Routes = [
       { path: 'empresa', loadComponent: () => import('./features/empresa/empresa.page').then((m) => m.EmpresaPage) },
       { path: 'sucursales', redirectTo: 'empresa', pathMatch: 'full' },
       { path: 'usuarios', loadComponent: () => import('./features/usuarios/usuarios.page').then((m) => m.UsuariosPage) },
+      { path: 'mi-plan', loadComponent: () => import('./features/mi-plan/mi-plan.page').then((m) => m.MiPlanPage) },
+      { path: 'admin/pagos', loadComponent: () => import('./features/admin/pagos/admin-pagos.page').then((m) => m.AdminPagosPage) },
       { path: 'rbac', loadComponent: () => import('./features/rbac/rbac.page').then((m) => m.RbacPage) },
     ],
   },

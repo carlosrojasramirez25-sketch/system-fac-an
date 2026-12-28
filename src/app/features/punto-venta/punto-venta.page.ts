@@ -5,7 +5,7 @@ import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-
 import { ProductoApi, type Producto } from '../../core/productos/producto.api';
 import { CategoriaApi, type Categoria } from '../../core/categorias/categoria.api';
 import { ClienteApi, type Cliente } from '../../core/clientes/cliente.api';
-import { VentaApi } from '../../core/ventas/venta.api';
+import { VentaApi, type AvailableAdvance } from '../../core/ventas/venta.api';
 import { environment } from '../../../environments/environment';
 
 interface Product { id: string; name: string; price: number; category: string; categoryId: string | null; imageUrl: string | null; }
@@ -202,12 +202,41 @@ interface CartItem { product: Product; qty: number; price: number; }
             }
           </div>
 
+          @if (isFactura() && (advances().length || advancesLoading())) {
+            <div class="border-t border-slate-100 px-4 py-3">
+              <div class="mb-2 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-[0.06em] text-slate-500">Anticipos disponibles</span>
+                @if (advancesLoading()) { <span class="text-[11px] text-slate-400">Cargando...</span> }
+                @else if (advanceSelections().length) { <button type="button" (click)="clearAdvances()" class="text-[11px] font-semibold text-red-500 hover:text-red-600">Quitar todos</button> }
+              </div>
+              @if (advances().length) {
+                <div class="max-h-32 space-y-1.5 overflow-y-auto pr-1">
+                  @for (adv of advances(); track adv.id) {
+                    <div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5">
+                      <input type="checkbox" [checked]="isAdvanceSelected(adv)" (change)="toggleAdvance(adv, $any($event.target).checked)" class="h-4 w-4 accent-blue-600" />
+                      <div class="min-w-0 flex-1">
+                        <p class="m-0 text-[12px] font-semibold text-slate-800">{{ adv.numero }}</p>
+                        <p class="m-0 text-[10px] text-slate-500">Disp. S/ {{ toNum(adv.disponible) | number:'1.2-2' }}</p>
+                      </div>
+                      <input type="number" min="0" step="0.01" [ngModel]="selectedAdvanceAmount(adv)" (ngModelChange)="setAdvanceAmount(adv, $event)" [disabled]="!isAdvanceSelected(adv)" class="h-8 w-20 rounded border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold text-slate-800 outline-none focus:border-blue-400 disabled:opacity-50" />
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
           <div class="border-t border-slate-100 px-4 py-3">
             <div class="space-y-1.5 text-sm">
               <div class="flex justify-between text-slate-500"><span>Subtotal</span><span>S/ {{ subtotal() | number:'1.2-2' }}</span></div>
               <div class="flex justify-between font-medium text-red-600"><span>Descuento</span><span>- S/ {{ discountAmount() | number:'1.2-2' }}</span></div>
               <div class="flex justify-between text-slate-500"><span>IGV (18%)</span><span>S/ {{ igv() | number:'1.2-2' }}</span></div>
+              @if (advanceApplied() > 0) {
+                <div class="flex justify-between font-medium text-emerald-700"><span>Anticipos</span><span>- S/ {{ advanceApplied() | number:'1.2-2' }}</span></div>
+              }
               <div class="mt-1 flex items-center justify-between border-t border-slate-200 pt-3"><span class="text-base font-bold text-slate-800">Total</span><span class="text-2xl font-extrabold tracking-[-0.02em] text-slate-900">S/ {{ total() | number:'1.2-2' }}</span></div>
+              @if (advanceApplied() > 0) {
+                <div class="flex justify-between text-[13px] font-bold text-emerald-700"><span>Saldo a pagar</span><span>S/ {{ amountDue() | number:'1.2-2' }}</span></div>
+              }
             </div>
             @if (saleError()) { <p class="m-0 mt-2 rounded bg-red-50 px-3 py-2 text-[12px] text-red-700">{{ saleError() }}</p> }
             @if (saleSuccess()) { <p class="m-0 mt-2 rounded bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700">{{ saleSuccess() }}</p> }
@@ -300,6 +329,10 @@ export class PuntoVentaPage {
   readonly savingSale = signal(false);
   readonly saleError = signal('');
   readonly saleSuccess = signal('');
+  readonly advances = signal<AvailableAdvance[]>([]);
+  readonly advanceSelections = signal<{ id: string; monto: number }[]>([]);
+  readonly advancesLoading = signal(false);
+  private advancesDoc = '';
   readonly docMatches = computed(() => {
     const raw = this.docInput().trim().toLowerCase();
     const q = raw.replace(/\D/g, '');
@@ -478,6 +511,7 @@ export class PuntoVentaPage {
     this.customerName.set('');
     this.docInput.set('');
     this.selectedClientId.set(null);
+    this.clearAdvanceState();
     this.loadSeries();
   }
 
@@ -492,6 +526,8 @@ export class PuntoVentaPage {
     const exact = this.clients().find((c) => c.type === type && c.doc === next);
     this.customerName.set(exact ? exact.name : '');
     this.selectedClientId.set(exact ? exact.id : null);
+    if (next.length === max) this.loadAdvances();
+    else this.clearAdvanceState();
   }
 
   onDocKeydown(event: KeyboardEvent): void {
@@ -530,6 +566,7 @@ export class PuntoVentaPage {
     this.selectedClientId.set(c.id);
     this.docFocused.set(false);
     this.docActiveIndex.set(-1);
+    this.loadAdvances();
   }
 
   hideDocOptions(): void {
@@ -544,9 +581,11 @@ export class PuntoVentaPage {
   readonly subtotal = computed(() => this.cart().reduce((s, i) => s + i.price * i.qty, 0));
   readonly discount = signal(0);
   readonly discountAmount = computed(() => Math.min(this.subtotal(), Math.max(0, Number(this.discount()) || 0)));
-  readonly taxable = computed(() => +(this.subtotal() - this.discountAmount()).toFixed(2));
-  readonly igv = computed(() => +(this.taxable() * 0.18).toFixed(2));
-  readonly total = computed(() => +(this.taxable() + this.igv()).toFixed(2));
+  readonly total = computed(() => +Math.max(0, this.subtotal() - this.discountAmount()).toFixed(2));
+  readonly taxable = computed(() => +(this.total() / 1.18).toFixed(2));
+  readonly igv = computed(() => +(this.total() - this.taxable()).toFixed(2));
+  readonly advanceApplied = computed(() => +Math.min(this.total(), this.advanceSelections().reduce((s, a) => s + (Number(a.monto) || 0), 0)).toFixed(2));
+  readonly amountDue = computed(() => +Math.max(0, this.total() - this.advanceApplied()).toFixed(2));
   readonly count = computed(() => this.cart().reduce((s, i) => s + i.qty, 0));
 
   add(product: Product): void {
@@ -563,6 +602,24 @@ export class PuntoVentaPage {
     const doc = this.docNumber();
     const clientId = this.selectedClientId() ?? this.clients().find((c) => c.type === type && c.doc === doc)?.id ?? null;
     if (!clientId) { this.saleError.set('Selecciona un cliente registrado (usa el buscador del documento).'); return; }
+    let remainingAdvance = this.total();
+    const anticipos = this.advanceSelections()
+      .filter((a) => Number(a.monto) > 0)
+      .map((a) => {
+        const monto = +Math.max(0, Math.min(Number(a.monto) || 0, remainingAdvance)).toFixed(2);
+        remainingAdvance = +(remainingAdvance - monto).toFixed(2);
+        return { anticipo_venta_id: Number(a.id), monto };
+      })
+      .filter((a) => a.monto > 0);
+    const anticipoTotal = anticipos.reduce((s, a) => s + a.monto, 0);
+    if (anticipoTotal > this.total() + 0.02) {
+      this.saleError.set('Los anticipos superan el total de la venta.');
+      return;
+    }
+    if (this.paymentType() === 'credito' && this.amountDue() <= 0.02) {
+      this.saleError.set('Si los anticipos cubren el total, selecciona pago al contado.');
+      return;
+    }
 
     const detalles = this.cart().map((i) => {
       const precio = +(Number(i.price) || 0).toFixed(6);
@@ -586,6 +643,8 @@ export class PuntoVentaPage {
       moneda: 'PEN',
       forma_pago: this.paymentType() === 'credito' ? 'CREDITO' : 'CONTADO',
       descuento_global: this.discountAmount(),
+      anticipos: anticipos.length ? anticipos : undefined,
+      cuotas: this.paymentType() === 'credito' ? [{ numero: 1, fecha_vence: this.dueDateStr(), monto: this.amountDue() }] : undefined,
       detalles,
     };
 
@@ -598,6 +657,8 @@ export class PuntoVentaPage {
         this.saleSuccess.set(`Venta registrada: ${serie}-${corr}`.replace(/-$/, ''));
         this.cart.set([]);
         this.discount.set(0);
+        this.advanceSelections.set([]);
+        this.loadAdvances();
       },
       error: (err) => {
         this.savingSale.set(false);
@@ -605,10 +666,83 @@ export class PuntoVentaPage {
       },
     });
   }
+  loadAdvances(): void {
+    const doc = this.docNumber();
+    if (!this.isFactura() || doc.length !== 11) { this.clearAdvanceState(); return; }
+    this.advancesDoc = doc;
+    this.advancesLoading.set(true);
+    this.ventaApi.getAdvances({ cliente_nro_doc: doc, moneda: 'PEN' }).subscribe({
+      next: (rows) => {
+        if (this.advancesDoc !== doc || !this.isFactura()) return;
+        this.advances.set(rows ?? []);
+        this.advanceSelections.set([]);
+        this.advancesLoading.set(false);
+      },
+      error: () => {
+        if (this.advancesDoc !== doc) return;
+        this.advances.set([]);
+        this.advanceSelections.set([]);
+        this.advancesLoading.set(false);
+      },
+    });
+  }
+
+  clearAdvanceState(): void {
+    this.advancesDoc = '';
+    this.advances.set([]);
+    this.advanceSelections.set([]);
+    this.advancesLoading.set(false);
+  }
+
+  clearAdvances(): void { this.advanceSelections.set([]); }
+
+  isAdvanceSelected(adv: AvailableAdvance): boolean {
+    return this.advanceSelections().some((s) => s.id === String(adv.id));
+  }
+
+  selectedAdvanceAmount(adv: AvailableAdvance): number {
+    return this.advanceSelections().find((s) => s.id === String(adv.id))?.monto ?? this.toNum(adv.disponible);
+  }
+
+  toggleAdvance(adv: AvailableAdvance, checked: boolean): void {
+    const id = String(adv.id);
+    if (!checked) {
+      this.advanceSelections.update((rows) => rows.filter((s) => s.id !== id));
+      return;
+    }
+    const others = this.advanceSelections().filter((s) => s.id !== id).reduce((s, a) => s + a.monto, 0);
+    const available = this.toNum(adv.disponible);
+    const monto = +Math.max(0, Math.min(available, this.total() - others)).toFixed(2);
+    if (monto <= 0) {
+      this.saleError.set('El total de la venta ya está cubierto por otros anticipos.');
+      return;
+    }
+    this.saleError.set('');
+    this.advanceSelections.update((rows) => [...rows.filter((s) => s.id !== id), { id, monto }]);
+  }
+
+  setAdvanceAmount(adv: AvailableAdvance, value: string | number): void {
+    const id = String(adv.id);
+    const others = this.advanceSelections().filter((s) => s.id !== id).reduce((s, a) => s + a.monto, 0);
+    const max = Math.max(0, Math.min(this.toNum(adv.disponible), this.total() - others));
+    const monto = +Math.max(0, Math.min(max, Number(value) || 0)).toFixed(2);
+    this.advanceSelections.update((rows) => rows.map((s) => s.id === id ? { ...s, monto } : s));
+  }
+
+  toNum(v: unknown): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+
+  private dueDateStr(): string {
+    const d = new Date(this.issueDate() + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return this.issueDate();
+    d.setDate(d.getDate() + 30);
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
   inc(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty + 1 } : i)); }
   dec(id: string): void { this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, qty: i.qty - 1 } : i).filter((i) => i.qty > 0)); }
   remove(id: string): void { this.cart.update((items) => items.filter((i) => i.product.id !== id)); }
-  clear(): void { this.cart.set([]); }
+  clear(): void { this.cart.set([]); this.advanceSelections.set([]); this.saleError.set(''); }
   setPrice(id: string, value: number | string): void {
     const price = Math.max(0, Number(value) || 0);
     this.cart.update((items) => items.map((i) => i.product.id === id ? { ...i, price } : i));

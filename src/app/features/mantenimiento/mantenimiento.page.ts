@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,8 +9,10 @@ import { MetodoPagoApi } from '../../core/metodos-pago/metodo-pago.api';
 import { BancoApi } from '../../core/bancos/banco.api';
 import { BilleteraDigitalApi } from '../../core/billeteras-digitales/billetera-digital.api';
 import { TipoCambioApi } from '../../core/tipos-cambio/tipo-cambio.api';
+import { ProductoConceptoApi } from '../../core/producto-conceptos/producto-concepto.api';
+import { TipoDocumentoApi } from '../../core/catalogos/tipo-documento.api';
 
-type TabKey = 'categorias' | 'marcas' | 'unidades' | 'metodos-pago' | 'bancos' | 'billeteras-digitales' | 'tipos-cambio';
+type TabKey = 'categorias' | 'marcas' | 'unidades' | 'producto-conceptos' | 'metodos-pago' | 'bancos' | 'billeteras-digitales' | 'tipos-cambio' | 'tipos-documento';
 type GroupKey = 'catalogo-productos' | 'pagos' | 'otros';
 type AnyRow = Record<string, any>;
 
@@ -136,11 +138,17 @@ type AnyRow = Record<string, any>;
                   <table class="min-w-full text-left text-[13px]">
                     <thead class="bg-slate-50 text-slate-600">
                       <tr>
-                        @if (activeTab() === 'unidades') { <th class="px-4 py-3 font-semibold">Código</th> }
+                        @if (activeTab() === 'unidades' || activeTab() === 'producto-conceptos' || activeTab() === 'tipos-documento') { <th class="px-4 py-3 font-semibold">Código</th> }
                         @if (activeTab() === 'tipos-cambio') {
                           <th class="px-4 py-3 font-semibold">Fecha</th>
                           <th class="px-4 py-3 font-semibold">Compra</th>
                           <th class="px-4 py-3 font-semibold">Venta</th>
+                        } @else if (activeTab() === 'tipos-documento') {
+                          <th class="px-4 py-3 font-semibold">Descripción</th>
+                          <th class="px-4 py-3 font-semibold">Sigla</th>
+                          <th class="px-4 py-3 font-semibold">SUNAT</th>
+                          <th class="px-4 py-3 font-semibold">Estado</th>
+                          <th class="px-4 py-3 font-semibold">Disponible</th>
                         } @else {
                           <th class="px-4 py-3 font-semibold">Nombre</th>
                           <th class="px-4 py-3 font-semibold">Estado</th>
@@ -152,27 +160,34 @@ type AnyRow = Record<string, any>;
                     <tbody class="divide-y divide-slate-100 bg-white">
                       @for (row of filtered(); track rowKey(row)) {
                         <tr class="hover:bg-slate-50/70">
-                          @if (activeTab() === 'unidades') { <td class="px-4 py-3 font-medium text-slate-800">{{ row['codigo'] }}</td> }
+                          @if (activeTab() === 'unidades' || activeTab() === 'producto-conceptos' || activeTab() === 'tipos-documento') { <td class="px-4 py-3 font-medium text-slate-800">{{ row['codigo'] }}</td> }
                           @if (activeTab() === 'tipos-cambio') {
                             <td class="px-4 py-3 font-medium text-slate-800">{{ row['fecha'] | slice:0:10 }}</td>
                             <td class="px-4 py-3 text-slate-700">S/ {{ row['compra'] }}</td>
                             <td class="px-4 py-3 text-slate-700">S/ {{ row['venta'] }}</td>
+                          } @else if (activeTab() === 'tipos-documento') {
+                            <td class="px-4 py-3 font-medium text-slate-800">{{ row['descripcion'] }}</td>
+                            <td class="px-4 py-3 text-slate-700">{{ row['sigla'] || '-' }}</td>
+                            <td class="px-4 py-3 text-slate-700">{{ row['codigo_sunat'] || '-' }}</td>
+                            <td class="px-4 py-3">
+                              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold" [class]="row['activo'] ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'">{{ row['activo'] ? 'Activo' : 'Inactivo' }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                              <button type="button" (click)="toggleActive(row)" [disabled]="savingRowId() === rowKey(row)" class="relative inline-flex h-6 w-11 items-center rounded-full transition disabled:opacity-60" [class]="row['activo'] ? 'bg-emerald-500' : 'bg-slate-300'" [attr.aria-label]="row['activo'] ? 'Desactivar' : 'Activar'">
+                                <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition" [class]="row['activo'] ? 'translate-x-6' : 'translate-x-1'"></span>
+                              </button>
+                            </td>
                           } @else {
                             <td class="px-4 py-3">
                               <p class="m-0 font-medium text-slate-800">{{ row['nombre'] }}</p>
-                              @if (activeTab() !== 'unidades') { <p class="m-0 mt-0.5 text-[11px] text-slate-400">ID {{ row['id'] }}</p> }
+                              @if (activeTab() !== 'unidades' && activeTab() !== 'producto-conceptos') { <p class="m-0 mt-0.5 text-[11px] text-slate-400">ID {{ row['id'] }}</p> }
+                              @if (activeTab() === 'producto-conceptos') { <p class="m-0 mt-0.5 text-[11px] text-slate-400">Código {{ row['codigo'] }}</p> }
                             </td>
                             <td class="px-4 py-3">
-                              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                                [class]="row['activo'] ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'">
-                                {{ row['activo'] ? 'Activo' : 'Inactivo' }}
-                              </span>
+                              <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold" [class]="row['activo'] ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'">{{ row['activo'] ? 'Activo' : 'Inactivo' }}</span>
                             </td>
                             <td class="px-4 py-3">
-                              <button type="button" (click)="toggleActive(row)" [disabled]="savingRowId() === rowKey(row)"
-                                class="relative inline-flex h-6 w-11 items-center rounded-full transition disabled:opacity-60"
-                                [class]="row['activo'] ? 'bg-emerald-500' : 'bg-slate-300'"
-                                [attr.aria-label]="row['activo'] ? 'Desactivar' : 'Activar'">
+                              <button type="button" (click)="toggleActive(row)" [disabled]="savingRowId() === rowKey(row)" class="relative inline-flex h-6 w-11 items-center rounded-full transition disabled:opacity-60" [class]="row['activo'] ? 'bg-emerald-500' : 'bg-slate-300'" [attr.aria-label]="row['activo'] ? 'Desactivar' : 'Activar'">
                                 <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition" [class]="row['activo'] ? 'translate-x-6' : 'translate-x-1'"></span>
                               </button>
                             </td>
@@ -186,7 +201,7 @@ type AnyRow = Record<string, any>;
                           </td>
                         </tr>
                       } @empty {
-                        <tr><td class="px-4 py-10 text-center text-slate-500" [attr.colspan]="activeTab()==='tipos-cambio'?4:(activeTab()==='unidades'?5:4)">No hay registros para mostrar.</td></tr>
+                        <tr><td class="px-4 py-10 text-center text-slate-500" [attr.colspan]="activeTab()==='tipos-cambio'?4:(activeTab()==='tipos-documento'?6:(activeTab()==='unidades'||activeTab()==='producto-conceptos'?5:4))">No hay registros para mostrar.</td></tr>
                       }
                     </tbody>
                   </table>
@@ -210,9 +225,9 @@ type AnyRow = Record<string, any>;
               </button>
             </div>
             <div class="space-y-4 px-5 py-5">
-              @if (activeTab() === 'unidades') {
+              @if (activeTab() === 'unidades' || activeTab() === 'producto-conceptos' || activeTab() === 'tipos-documento') {
                 <label class="block text-[13px] font-medium text-slate-700">Código
-                  <input [(ngModel)]="form['codigo']" [disabled]="!!editing()" maxlength="5" placeholder="Ej. NIU"
+                  <input [(ngModel)]="form['codigo']" [disabled]="!!editing()" maxlength="20" placeholder="Código"
                     class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10 disabled:bg-slate-100" />
                 </label>
               }
@@ -228,6 +243,22 @@ type AnyRow = Record<string, any>;
                     <input type="number" step="0.001" [(ngModel)]="form['venta']" placeholder="0.000" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10" />
                   </label>
                 </div>
+              } @else if (activeTab() === 'tipos-documento') {
+                <label class="block text-[13px] font-medium text-slate-700">Descripción
+                  <input [(ngModel)]="form['descripcion']" placeholder="Ej. FACTURA" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10" />
+                </label>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <label class="block text-[13px] font-medium text-slate-700">Sigla
+                    <input [(ngModel)]="form['sigla']" placeholder="F" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10" />
+                  </label>
+                  <label class="block text-[13px] font-medium text-slate-700">Código SUNAT
+                    <input [(ngModel)]="form['codigo_sunat']" placeholder="01" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10" />
+                  </label>
+                </div>
+                <label class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-[13px] text-slate-700">
+                  <input type="checkbox" [(ngModel)]="form['activo']" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" />
+                  <span><span class="block font-medium text-slate-800">Registro activo</span><span class="block text-[12px] text-slate-500">Si lo desactivas, no aparecerá en formularios.</span></span>
+                </label>
               } @else {
                 <label class="block text-[13px] font-medium text-slate-700">Nombre
                   <input [(ngModel)]="form['nombre']" placeholder="Ingresa un nombre" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none transition focus:border-[#714B67] focus:ring-2 focus:ring-[#714B67]/10" />
@@ -265,15 +296,19 @@ export class MantenimientoPage {
   private readonly bancoApi = inject(BancoApi);
   private readonly billeteraApi = inject(BilleteraDigitalApi);
   private readonly tipoCambioApi = inject(TipoCambioApi);
+  private readonly productoConceptoApi = inject(ProductoConceptoApi);
+  private readonly tipoDocumentoApi = inject(TipoDocumentoApi);
 
   readonly tabs: { key: TabKey; label: string; icon: string; desc: string; group: GroupKey }[] = [
     { key: 'categorias', label: 'Categorías', icon: 'pi pi-tags', desc: 'Organiza los productos por categoría.', group: 'catalogo-productos' },
     { key: 'marcas', label: 'Marcas', icon: 'pi pi-bookmark', desc: 'Gestiona marcas comerciales.', group: 'catalogo-productos' },
     { key: 'unidades', label: 'Unidades', icon: 'pi pi-box', desc: 'Unidades de medida para productos.', group: 'catalogo-productos' },
+    { key: 'producto-conceptos', label: 'Conceptos', icon: 'pi pi-list', desc: 'Conceptos/tipos para clasificar productos.', group: 'catalogo-productos' },
     { key: 'metodos-pago', label: 'Métodos de pago', icon: 'pi pi-credit-card', desc: 'Formas de pago disponibles.', group: 'pagos' },
     { key: 'bancos', label: 'Bancos', icon: 'pi pi-building-columns', desc: 'Entidades bancarias.', group: 'pagos' },
     { key: 'billeteras-digitales', label: 'Billeteras digitales', icon: 'pi pi-mobile', desc: 'Yape, Plin y otras billeteras.', group: 'pagos' },
     { key: 'tipos-cambio', label: 'Tipos de cambio', icon: 'pi pi-dollar', desc: 'Compra y venta por fecha.', group: 'otros' },
+    { key: 'tipos-documento', label: 'Tipos de documento', icon: 'pi pi-file', desc: 'Documentos SUNAT/operativos configurados.', group: 'otros' },
   ];
   readonly groups: { key: GroupKey; label: string; desc: string; items: { key: TabKey; label: string; icon: string; desc: string; group: GroupKey }[] }[] = [
     { key: 'catalogo-productos', label: 'Catálogo de productos', desc: 'Define la estructura base para registrar productos.', items: this.tabs.filter(t => t.group === 'catalogo-productos') },
@@ -332,7 +367,7 @@ export class MantenimientoPage {
   countFor(key: TabKey) { return this.counts()[key]?.total ?? 0; }
   activeCountFor(key: TabKey) { return this.counts()[key]?.activos ?? 0; }
   rowKey(row: AnyRow) { return String(row['id'] ?? row['codigo'] ?? row['fecha']); }
-  emptyForm(): AnyRow { return { codigo: '', nombre: '', activo: true, fecha: new Date().toISOString().slice(0, 10), compra: 0, venta: 0 }; }
+  emptyForm(): AnyRow { return { codigo: '', nombre: '', descripcion: '', sigla: '', codigo_sunat: '', activo: true, fecha: new Date().toISOString().slice(0, 10), compra: 0, venta: 0 }; }
 
   openModule(tab: TabKey) { this.search.set(''); this.statusFilter.set('todos'); this.router.navigate([], { relativeTo: this.route, queryParams: { tab } }); }
   closeListModal() { this.router.navigate([], { relativeTo: this.route, queryParams: { tab: null } }); }
@@ -345,10 +380,12 @@ export class MantenimientoPage {
       case 'categorias': return this.categoriaApi;
       case 'marcas': return this.marcaApi;
       case 'unidades': return this.unidadApi;
+      case 'producto-conceptos': return this.productoConceptoApi;
       case 'metodos-pago': return this.metodoPagoApi;
       case 'bancos': return this.bancoApi;
       case 'billeteras-digitales': return this.billeteraApi;
       case 'tipos-cambio': return this.tipoCambioApi;
+      case 'tipos-documento': return this.tipoDocumentoApi;
     }
   }
 
@@ -376,21 +413,36 @@ export class MantenimientoPage {
   save() {
     this.formError.set(''); this.msg.set('');
     const tab = this.activeTab();
-    const payload: any = tab === 'tipos-cambio'
-      ? { fecha: this.form['fecha'], compra: Number(this.form['compra']), venta: Number(this.form['venta']) }
-      : tab === 'unidades'
-        ? { codigo: String(this.form['codigo'] || '').trim().toUpperCase(), nombre: String(this.form['nombre'] || '').trim(), activo: !!this.form['activo'] }
-        : { nombre: String(this.form['nombre'] || '').trim(), activo: !!this.form['activo'] };
+    let payload: any;
+    if (tab === 'tipos-cambio') {
+      payload = { fecha: this.form['fecha'], compra: Number(this.form['compra']), venta: Number(this.form['venta']) };
+    } else if (tab === 'unidades') {
+      payload = { codigo: String(this.form['codigo'] || '').trim().toUpperCase(), nombre: String(this.form['nombre'] || '').trim(), activo: !!this.form['activo'] };
+    } else if (tab === 'tipos-documento') {
+      payload = {
+        codigo: String(this.form['codigo'] || '').trim(),
+        descripcion: String(this.form['descripcion'] || '').trim(),
+        sigla: String(this.form['sigla'] || '').trim().toUpperCase(),
+        codigo_sunat: String(this.form['codigo_sunat'] || '').trim() || null,
+        activo: !!this.form['activo'],
+      };
+    } else if (tab === 'producto-conceptos') {
+      payload = { codigo: String(this.form['codigo'] || '').trim().toUpperCase(), nombre: String(this.form['nombre'] || '').trim(), activo: !!this.form['activo'] };
+    } else {
+      payload = { nombre: String(this.form['nombre'] || '').trim(), activo: !!this.form['activo'] };
+    }
 
     if (tab === 'unidades' && !payload.codigo) { this.formError.set('Código es requerido'); return; }
-    if (tab !== 'tipos-cambio' && !payload.nombre) { this.formError.set('Nombre es requerido'); return; }
+    if (tab === 'producto-conceptos' && (!payload.codigo || !payload.nombre)) { this.formError.set('Código y nombre son requeridos'); return; }
+    if (tab === 'tipos-documento' && (!payload.codigo || !payload.descripcion || !payload.sigla)) { this.formError.set('Código, descripción y sigla son requeridos'); return; }
+    if (!['tipos-cambio','tipos-documento','producto-conceptos'].includes(tab) && !payload.nombre) { this.formError.set('Nombre es requerido'); return; }
     if (tab === 'tipos-cambio' && (!payload.fecha || !(payload.compra > 0) || !(payload.venta > 0))) { this.formError.set('Fecha, compra y venta son requeridos'); return; }
 
     this.saving.set(true);
     const editing = this.editing();
     const id = editing ? String(editing['id'] ?? editing['codigo']) : '';
     const req = editing
-      ? this.apiFor(tab).update(id, tab === 'unidades' ? { nombre: payload.nombre, activo: payload.activo } : payload)
+      ? this.apiFor(tab).update(id, tab === 'unidades' ? { nombre: payload.nombre, activo: payload.activo } : (tab === 'tipos-documento' ? { descripcion: payload.descripcion, sigla: payload.sigla, codigo_sunat: payload.codigo_sunat, activo: payload.activo } : payload))
       : this.apiFor(tab).create(payload);
     req.subscribe({
       next: () => { this.saving.set(false); this.formModalOpen.set(false); this.msg.set(editing ? 'Actualizado correctamente.' : 'Creado correctamente.'); this.load(tab); this.refreshCounts(); },

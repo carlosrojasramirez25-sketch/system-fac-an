@@ -1,4 +1,4 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -78,5 +78,17 @@ export class CompraApi {
 
   create(payload: CreateCompraPayload): Observable<Compra> {
     return this.http.post<Compra>(this.baseUrl, payload);
+  }
+
+  findOne(id: string): Observable<Compra> {
+    return this.http.get<Compra>(`${this.baseUrl}/${id}`);
+  }
+
+  anular(id: string): Observable<Compra> {
+    return this.http.patch<Compra>(`${this.baseUrl}/${id}/anular`, {});
+  }
+
+  pdfUrl(id: string): string {
+    return `${environment.apiUrl}/pdf/compras/${id}`;
   }
 }

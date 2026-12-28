@@ -6,7 +6,7 @@
       <p class="mt-2 m-0 text-[15px] leading-relaxed text-slate-400">Crea tu cuenta, empresa y sucursal.</p>
 
       <div class="mt-8 grid gap-2.5">
-        @for (s of [{n:1,l:'Cuenta',d:'Tus datos de acceso'},{n:2,l:'Empresa',d:'Datos fiscales y SUNAT'},{n:3,l:'Sucursal',d:'Local principal'},{n:4,l:'Plan',d:'Plan inicial de prueba'}]; track s.n) {
+        @for (s of [{n:1,l:'Cuenta',d:'Tus datos de acceso'},{n:2,l:'Empresa',d:'Datos fiscales y SUNAT'},{n:3,l:'Sucursal',d:'Local principal'},{n:4,l:'Plan',d:'Plan deseado'}]; track s.n) {
           <button type="button" (click)="goTo($any(s.n))" class="group flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3.5 text-left transition"
             [class]="step() === s.n ? 'bg-white/10 ring-1 ring-white/15' : step() > s.n ? 'hover:bg-white/5' : 'opacity-50'">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold transition"
@@ -29,7 +29,7 @@
         <div>
           <p class="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Paso {{ step() }} de 4</p>
           <h3 class="mt-0.5 m-0 text-xl font-bold tracking-[-0.01em] text-slate-900">
-            @switch (step()) { @case (1) { Datos de la cuenta } @case (2) { Datos de la empresa } @case (3) { Sucursal principal } @case (4) { Plan inicial } }
+            @switch (step()) { @case (1) { Datos de la cuenta } @case (2) { Datos de la empresa } @case (3) { Sucursal principal } @case (4) { Plan deseado } }
           </h3>
           @if (step() === 2) { <p class="m-0 mt-1 text-xs text-slate-500">{{ companyStep() === 1 ? 'Datos fiscales' : 'Configuración SUNAT' }} · {{ companyStep() }}/2</p> }
         </div>
@@ -254,7 +254,7 @@
         <div class="flex flex-1 flex-col px-7 py-5">
           <div class="grid content-start gap-4">
             <div class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-              El backend inicia una prueba automática al crear la empresa. La selección de plan queda informativa por ahora.
+              Al crear la empresa se activa una prueba gratuita de 7 días. Podrás contratar el plan que elijas registrando tu comprobante desde Mi plan.
             </div>
             @if (planesLoading()) {
               <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Cargando planes...</div>

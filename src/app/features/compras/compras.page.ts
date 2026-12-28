@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { CompraApi, type Compra, type CompraEstado, type PagoEstado, type CreateCompraPayload } from '../../core/compras/compra.api';
@@ -149,9 +149,11 @@ interface CompraItemForm {
                     </span>
                   </td>
                   <td class="px-4 py-3">
-                    <span class="inline-flex items-center rounded px-2 py-0.5 text-[12px] font-medium" [class]="estadoBadge(c.estado)">
-                      {{ estadoLabel(c.estado) }}
-                    </span>
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex items-center rounded px-2 py-0.5 text-[12px] font-medium" [class]="estadoBadge(c.estado)">{{ estadoLabel(c.estado) }}</span>
+                      <button type="button" (click)="openPdf(c)" class="text-[12px] font-medium text-[#714B67] hover:underline">PDF</button>
+                      @if (c.estado !== 'INACTIVO') { <button type="button" (click)="anularCompra(c)" class="text-[12px] font-medium text-red-600 hover:underline">Anular</button> }
+                    </div>
                   </td>
                 </tr>
               } @empty {
@@ -508,6 +510,12 @@ export class ComprasPage {
     });
   }
 
+  openPdf(c: Compra): void { window.open(this.compraApi.pdfUrl(c.id), '_blank'); }
+  anularCompra(c: Compra): void {
+    if (!confirm(`¿Anular compra ${c.serie}-${c.numero}?`)) return;
+    this.compraApi.anular(c.id).subscribe({ next: () => this.load(), error: (err) => this.loadError.set(err?.error?.message || 'No se pudo anular compra') });
+  }
+
   load(): void {
     this.loading.set(true);
     this.loadError.set('');
@@ -578,7 +586,7 @@ export class ComprasPage {
   openCreate(): void {
     this.formProveedor.set(''); this.formRuc.set(''); this.formTipoComprobante.set('FACTURA');
     this.formSerie.set(''); this.formNumero.set(''); this.formFecha.set(this.today()); this.formVence.set(this.today());
-    this.formAlmacen.set('AlmacÇ¸n principal'); this.formMoneda.set('PEN'); this.formObservacion.set('');
+    this.formAlmacen.set('Almacén principal'); this.formMoneda.set('PEN'); this.formObservacion.set('');
     this.formItems.set([]); this.formError.set('');
     this.rucLookupLoading.set(false); this.rucLookupError.set(''); this.rucLookupEstado.set('');
     this.productSearch.set(''); this.productResults.set([]); this.showProductResults.set(false);

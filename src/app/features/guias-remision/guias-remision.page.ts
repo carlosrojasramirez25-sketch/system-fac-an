@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { GuiaRemisionApi, type GuiaRemision, type GuiaEstado, type SunatEstado, type ModalidadTraslado, type CreateGuiaRemisionPayload } from '../../core/guias-remision/guia-remision.api';
@@ -449,6 +449,9 @@ export class GuiasRemisionPage {
   readonly guias = signal<GuiaRemision[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal('');
+  readonly actionError = signal('');
+  readonly actionMessage = signal('');
+  readonly sendingId = signal<string | number | null>(null);
   readonly total = signal(0);
   readonly page = signal(1);
   readonly lastPage = signal(1);
@@ -760,6 +763,23 @@ export class GuiasRemisionPage {
   clearFilters(): void { this.search.set(''); this.serieFilter.set(''); this.correlativoFilter.set(''); this.tipoFilter.set(''); this.estadoFilter.set('TODOS'); this.page.set(1); this.load(); }
   prevPage(): void { if (this.page() > 1) { this.page.update((p) => p - 1); this.load(); } }
   nextPage(): void { if (this.page() < this.lastPage()) { this.page.update((p) => p + 1); this.load(); } }
+
+  sendSunat(g: GuiaRemision): void {
+    this.actionError.set(''); this.actionMessage.set(''); this.sendingId.set(g.id);
+    this.api.sendToSunat(g.id).subscribe({
+      next: (res) => {
+        this.sendingId.set(null);
+        const msg = res?.sunat_mensaje || res?.mensaje || res?.message || res?.sunat_estado || 'Procesado';
+        this.actionMessage.set(`SUNAT ${g.serie}-${g.correlativo ?? '—'}: ${msg}`);
+        this.load();
+      },
+      error: (err) => {
+        this.sendingId.set(null);
+        this.actionError.set(err?.error?.message || err?.error?.error || 'No se pudo enviar la guía a SUNAT.');
+        this.load();
+      },
+    });
+  }
 
   estadoLabel(v: GuiaEstado): string { return ({ BORRADOR: 'Borrador', EMITIDO: 'Emitido', ANULADO: 'Anulado', ERROR: 'Error' } as Record<string,string>)[v] ?? v; }
   estadoBadge(v: GuiaEstado): string { return ({ BORRADOR: 'bg-slate-200 text-slate-700', EMITIDO: 'bg-emerald-100 text-emerald-800', ANULADO: 'bg-red-100 text-red-700', ERROR: 'bg-amber-100 text-amber-800' } as Record<string,string>)[v] ?? 'bg-slate-100 text-slate-700'; }

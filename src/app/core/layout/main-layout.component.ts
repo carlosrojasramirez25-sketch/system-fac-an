@@ -1,4 +1,4 @@
-﻿import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, filter, map, of } from 'rxjs';
@@ -6,8 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { MenuApi, MenuItem } from './menu.api';
 import { PermissionService } from '../auth/permission.service';
 import { ContextBadgeComponent } from './context-badge.component';
-
-type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
+import { SuscripcionStateService } from '../suscripcion/suscripcion-state.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -78,6 +77,19 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
               }
             }
           </div>
+          @if (isPlatformAdmin()) {
+            <div class="mt-4 border-t border-white/10 pt-4">
+              @if (!collapsed()) {
+                <p class="m-0 mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Administración</p>
+              }
+              <a routerLink="/admin/pagos" routerLinkActive="!bg-white/12 !text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.16)]" (click)="mobileOpen.set(false)"
+                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium text-blue-100/75 transition hover:bg-white/8 hover:text-white"
+                [class.justify-center]="collapsed()" [attr.title]="collapsed() ? 'Pagos' : null">
+                <svg class="h-[19px] w-[19px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                @if (!collapsed()) { <span>Pagos</span> }
+              </a>
+            </div>
+          }
         </nav>
 
         <div class="border-t border-white/10 p-3">
@@ -87,8 +99,7 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
               <div class="min-w-0 flex-1">
                 <p class="m-0 truncate text-sm font-semibold text-slate-100">{{ displayName() }}</p>
                                 <div class="mt-1 flex items-center gap-2">
-                  <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]" [class]="planBadgeClass()">{{ planLabel() }}</span>
-                  <button type="button" (click)="cyclePlanMode()" class="text-[10px] font-medium text-blue-200/55 transition hover:text-white" title="Cambiar modo">Cambiar</button>
+                  <a routerLink="/mi-plan" (click)="mobileOpen.set(false)" class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] transition hover:brightness-110" [class]="planBadgeClass()" title="Ver mi plan">{{ planLabel() }}</a>
                 </div>
               </div>
               <button type="button" (click)="logout()" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-blue-200/60 transition hover:bg-red-500/10 hover:text-red-300" title="Cerrar sesión">
@@ -108,6 +119,12 @@ type PlanMode = 'TRIAL' | 'BASICO' | 'INTERMEDIO' | 'CORPORATIVO';
         <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]">
           @if (accessDenied()) {
             <div class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">No tienes permisos para acceder a esa sección.</div>
+          }
+          @if (suscripcion()?.solo_lectura) {
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+              <span>Tu suscripción está en solo lectura. Puedes consultar tu información, pero no registrar nuevas operaciones.</span>
+              <a routerLink="/mi-plan" class="font-semibold text-amber-900 underline underline-offset-2">Ver mi plan</a>
+            </div>
           }
           <router-outlet />
         </div></main>
@@ -134,17 +151,32 @@ export class MainLayoutComponent {
     { initialValue: typeof window !== 'undefined' && window.location.search.includes('denied=1') },
   );
 
-  readonly planMode = signal<PlanMode>(this.readPlanMode());
+  private readonly suscripcionState = inject(SuscripcionStateService);
+  readonly isPlatformAdmin = computed(() => this.user()?.role === 'ADMIN_PLATAFORMA');
+  readonly suscripcion = this.suscripcionState.state;
   readonly planLabel = computed(() => {
-    const m = this.planMode();
-    return m === 'TRIAL' ? 'Trial' : m === 'BASICO' ? 'Bï¿½sico' : m === 'INTERMEDIO' ? 'Intermedio' : 'Corporativo';
+    const s = this.suscripcion();
+    if (!s) return '...';
+    if (s.sin_suscripcion || !s.suscripcion) return 'Sin plan';
+    if (s.suscripcion.es_prueba) return 'Trial';
+    const code = s.suscripcion.plan.codigo;
+    if (code === 'BASICO') return 'Básico';
+    if (code === 'INTERMEDIO') return 'Intermedio';
+    if (code === 'CORPORATIVO') return 'Corporativo';
+    return s.suscripcion.plan.nombre;
   });
   readonly planBadgeClass = computed(() => {
-    switch (this.planMode()) {
-      case 'TRIAL': return 'bg-amber-400/15 text-amber-200 ring-1 ring-amber-300/25';
+    const s = this.suscripcion();
+    const estado = s?.suscripcion?.estado;
+    if (estado === 'VENCIDA' || estado === 'SUSPENDIDA' || estado === 'CANCELADA') return 'bg-red-400/15 text-red-200 ring-1 ring-red-300/25';
+    if (estado === 'PENDIENTE_PAGO') return 'bg-amber-400/15 text-amber-200 ring-1 ring-amber-300/25';
+    if (!s || s.sin_suscripcion || !s.suscripcion) return 'bg-slate-400/15 text-slate-200 ring-1 ring-slate-300/25';
+    if (s.suscripcion.es_prueba) return 'bg-amber-400/15 text-amber-200 ring-1 ring-amber-300/25';
+    switch (s.suscripcion.plan.codigo) {
       case 'BASICO': return 'bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/25';
       case 'INTERMEDIO': return 'bg-violet-400/15 text-violet-200 ring-1 ring-violet-300/25';
       case 'CORPORATIVO': return 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/25';
+      default: return 'bg-slate-400/15 text-slate-200 ring-1 ring-slate-300/25';
     }
   });
 
@@ -153,10 +185,7 @@ export class MainLayoutComponent {
       const items = this.rawMenu();
       if (items !== undefined) untracked(() => this.perms.setMenu(this.filterMenu(items)));
     });
-    effect(() => {
-      const key = this.planStorageKey();
-      if (typeof localStorage !== 'undefined') localStorage.setItem(key, this.planMode());
-    });
+    this.suscripcionState.load(true);
   }
 
   private readonly icons: Record<string, string> = {
@@ -177,7 +206,12 @@ export class MainLayoutComponent {
     productos: 'm20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z',
     'pi pi-box': 'm20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z',
     inventario: 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+    'caja-chica': 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
+    caja: 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
+    'pagos-proveedor': 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
+    pagos_proveedor: 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
     'pi pi-warehouse': 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+    kardex: 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
     mantenimiento: 'M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z',
     'pi pi-cog': 'M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z',
     empresa: 'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 0h.008v.008h-.008V7.5Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z',
@@ -226,6 +260,8 @@ export class MainLayoutComponent {
     if (code === 'guias-remision' || code === 'guias_remision') return '/guias-remision';
     if (path === '/guia-remision' || path === '/guias_remision') return '/guias-remision';
     if (code === 'proforma' || code === 'proformas' || code === 'cotizacion' || code === 'cotizaciones') return '/proforma';
+    if (code === 'caja-chica' || code === 'caja') return '/caja-chica';
+    if (code === 'pagos-proveedor' || code === 'pagos_proveedor') return '/pagos-proveedor';
     if (path === '/proformas' || path === '/cotizacion' || path === '/cotizaciones') return '/proforma';
     return path;
   }
@@ -233,23 +269,5 @@ export class MainLayoutComponent {
   toggleMobile(): void { this.mobileOpen.update((v) => !v); }
   logout(): void { this.auth.logout(); }
 
-  cyclePlanMode(): void {
-    const modes: PlanMode[] = ['TRIAL', 'BASICO', 'INTERMEDIO', 'CORPORATIVO'];
-    const idx = modes.indexOf(this.planMode());
-    this.planMode.set(modes[(idx + 1) % modes.length]);
-  }
 
-  private planStorageKey(): string {
-    const u = this.user();
-    return `fs_plan_mode:${u?.tenantId ?? 'anon'}:${u?.id ?? 'user'}`;
-  }
-
-  private readPlanMode(): PlanMode {
-    try {
-      if (typeof localStorage === 'undefined') return 'TRIAL';
-      const raw = localStorage.getItem(this.planStorageKey());
-      if (raw === 'BASICO' || raw === 'INTERMEDIO' || raw === 'CORPORATIVO' || raw === 'TRIAL') return raw;
-    } catch { /* ignore */ }
-    return 'TRIAL';
-  }
 }

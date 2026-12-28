@@ -1,4 +1,4 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -109,5 +109,13 @@ export class GuiaRemisionApi {
 
   create(payload: CreateGuiaRemisionPayload): Observable<GuiaRemision> {
     return this.http.post<GuiaRemision>(this.baseUrl, payload);
+  }
+
+  sendToSunat(id: string | number): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/${id}/sunat`, {});
+  }
+
+  getOne(id: string | number): Observable<GuiaRemision> {
+    return this.http.get<GuiaRemision>(`${this.baseUrl}/${id}`);
   }
 }

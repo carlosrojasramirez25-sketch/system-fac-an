@@ -66,7 +66,8 @@ export class PermissionService {
 
   canAccessRoute(url: string): boolean {
     const path = this.normalize(url);
-    if (path === '/dashboard' || path === '/' || path.startsWith('/auth')) return true;
+    if (path === '/dashboard' || path === '/' || path === '/mi-plan' || path.startsWith('/auth')) return true;
+    if (path.startsWith('/admin/pagos') && this.auth.user()?.role === 'ADMIN_PLATAFORMA') return true;
     const menu = this.menuItems();
     if (menu && menu.length > 0) {
       const item = this.findMenuItem(menu, path);
