@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +11,7 @@ import { SuscripcionStateService } from '../suscripcion/suscripcion-state.servic
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ContextBadgeComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ContextBadgeComponent, DatePipe],
   template: `
     <div class="flex min-h-dvh bg-[#f5f7fb] text-slate-900">
       @if (mobileOpen()) {
@@ -120,7 +121,21 @@ import { SuscripcionStateService } from '../suscripcion/suscripcion-state.servic
           @if (accessDenied()) {
             <div class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">No tienes permisos para acceder a esa sección.</div>
           }
-          @if (suscripcion()?.solo_lectura) {
+          @if (graceInfo(); as g) {
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-100/90 px-4 py-3 text-[13px] text-amber-950">
+              <div class="flex items-start gap-2.5">
+                <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-500 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" class="h-3 w-3" aria-hidden="true"><path d="M12 9v3.75m0 3h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2.25 2.25 0 0 0 1.93 3.375h16.5A2.25 2.25 0 0 0 22.18 18L13.71 3.86a2.25 2.25 0 0 0-3.42 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>
+                  <span class="font-semibold">Tu plan venció{{ g.vence_en ? ' el ' + (g.vence_en | date:'dd/MM/yyyy') : '' }}.</span>
+                  Estás en <span class="font-semibold">período de gracia</span>{{ g.acceso_hasta ? ' hasta el ' + (g.acceso_hasta | date:'dd/MM/yyyy') : '' }}{{ g.dias_restantes !== null ? ' (' + g.dias_restantes + ' día(s) restante(s))' : '' }}.
+                  Regulariza tu pago para evitar la suspensión del servicio.
+                </span>
+              </div>
+              <a routerLink="/mi-plan" class="inline-flex items-center rounded-lg bg-amber-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-amber-700">Ver mi plan</a>
+            </div>
+          } @else if (suscripcion()?.solo_lectura) {
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
               <span>Tu suscripción está en solo lectura. Puedes consultar tu información, pero no registrar nuevas operaciones.</span>
               <a routerLink="/mi-plan" class="font-semibold text-amber-900 underline underline-offset-2">Ver mi plan</a>
@@ -154,6 +169,15 @@ export class MainLayoutComponent {
   private readonly suscripcionState = inject(SuscripcionStateService);
   readonly isPlatformAdmin = computed(() => this.user()?.role === 'ADMIN_PLATAFORMA');
   readonly suscripcion = this.suscripcionState.state;
+  readonly graceInfo = computed(() => {
+    const sub = this.suscripcion()?.suscripcion;
+    if (!sub?.en_gracia) return null;
+    return {
+      vence_en: sub.vence_en,
+      acceso_hasta: sub.acceso_hasta ?? sub.gracia_hasta ?? sub.cortesia_hasta ?? null,
+      dias_restantes: sub.dias_restantes ?? null,
+    };
+  });
   readonly planLabel = computed(() => {
     const s = this.suscripcion();
     if (!s) return '...';

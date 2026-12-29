@@ -26,6 +26,10 @@ export interface SuscripcionActual {
   es_prueba: boolean;
   inicia_en: string;
   vence_en: string | null;
+  gracia_hasta?: string | null;
+  cortesia_hasta?: string | null;
+  acceso_hasta?: string | null;
+  en_gracia?: boolean;
   dias_restantes: number | null;
   plan: PlanSuscripcion;
 }

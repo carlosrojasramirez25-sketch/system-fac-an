@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { PlanApi, PlanResponse } from '../../core/auth/plan.api';
 import {
@@ -54,7 +54,19 @@ import { SuscripcionStateService } from '../../core/suscripcion/suscripcion-stat
 
             @if (sub.es_prueba && sub.estado === 'PRUEBA') {
               <p class="mt-4 m-0 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-                Estás en la prueba gratuita de 7 días. Para continuar con el plan Intermedio, registra tu pago y espera la confirmación.
+                Estás en la prueba gratuita de 7 días. Para continuar, elige un plan, registra tu pago y espera la confirmación.
+              </p>
+            }
+            @if (!sub.es_prueba && sub.estado === 'ACTIVA') {
+              <p class="mt-4 m-0 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                Plan <span class="font-semibold">{{ sub.plan.nombre }}</span> activo. Se renovará manualmente al registrar y confirmar un nuevo pago.
+              </p>
+            }
+            @if (sub.en_gracia) {
+              <p class="mt-4 m-0 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Tu plan venció el <span class="font-semibold">{{ sub.vence_en | date:'dd/MM/yyyy' }}</span>. Estás en <span class="font-semibold">período de gracia</span> hasta
+                <span class="font-semibold">{{ sub.acceso_hasta | date:'dd/MM/yyyy' }}</span>{{ sub.dias_restantes !== null ? ' (' + sub.dias_restantes + ' día(s) restante(s))' : '' }}.
+                Registra y confirma tu pago para evitar la suspensión.
               </p>
             }
             @if (state()?.solo_lectura) {
@@ -97,14 +109,19 @@ import { SuscripcionStateService } from '../../core/suscripcion/suscripcion-stat
         } @else {
           <div class="mt-5 grid gap-3 md:grid-cols-3">
             @for (plan of planes(); track plan.id) {
-              <button type="button" (click)="selectedPlan.set(plan.codigo)"
+              <button type="button" (click)="selectPlan(plan.codigo)"
                 class="rounded-2xl border p-4 text-left transition"
                 [class]="selectedPlan() === plan.codigo ? 'border-slate-900 bg-slate-900 text-white shadow-lg' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'">
                 <div class="flex items-start justify-between gap-2">
                   <p class="m-0 text-base font-bold" [class]="selectedPlan() === plan.codigo ? 'text-white' : 'text-slate-900'">{{ plan.nombre }}</p>
-                  @if (plan.codigo === 'INTERMEDIO') {
-                    <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" [class]="selectedPlan() === plan.codigo ? 'bg-blue-500 text-white' : 'bg-slate-900 text-white'">Recomendado</span>
-                  }
+                  <div class="flex items-center gap-1.5">
+                    @if (currentPlanCodigo() === plan.codigo) {
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" [class]="selectedPlan() === plan.codigo ? 'bg-emerald-400 text-slate-900' : 'bg-emerald-100 text-emerald-800'">Tu plan</span>
+                    }
+                    @if (plan.codigo === 'INTERMEDIO') {
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" [class]="selectedPlan() === plan.codigo ? 'bg-blue-500 text-white' : 'bg-slate-900 text-white'">Recomendado</span>
+                    }
+                  </div>
                 </div>
                 <p class="mt-2 m-0 text-2xl font-extrabold" [class]="selectedPlan() === plan.codigo ? 'text-white' : 'text-slate-900'">S/ {{ plan.precio | number:'1.2-2' }}<span class="text-xs font-medium text-slate-400">/mes</span></p>
                 <p class="mt-1 m-0 text-xs" [class]="selectedPlan() === plan.codigo ? 'text-slate-400' : 'text-slate-500'">{{ plan.descripcion || 'Plan disponible' }}</p>
@@ -191,12 +208,19 @@ export class MiPlanPage {
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
+  private readonly userPickedPlan = signal(false);
 
   readonly currentPlanName = computed(() => {
     const s = this.state();
     if (!s || s.sin_suscripcion || !s.suscripcion) return 'Sin suscripción';
     if (s.suscripcion.es_prueba) return 'Prueba gratuita';
     return s.suscripcion.plan.nombre;
+  });
+
+  readonly currentPlanCodigo = computed(() => {
+    const s = this.state();
+    if (!s?.suscripcion || s.suscripcion.es_prueba) return null;
+    return s.suscripcion.plan.codigo;
   });
 
   readonly estadoLabel = computed(() => {
@@ -226,12 +250,32 @@ export class MiPlanPage {
       next: (planes) => {
         const visibles = planes.filter((p) => p.codigo !== 'TRIAL');
         this.planes.set(visibles);
-        const preferido = visibles.find((p) => p.codigo === 'INTERMEDIO') ?? visibles[0];
-        if (preferido) this.selectedPlan.set(preferido.codigo);
+        this.syncSelectedPlan();
       },
       error: () => this.error.set('No se pudieron cargar los planes.'),
     });
+    effect(() => {
+      this.currentPlanCodigo();
+      this.planes();
+      this.syncSelectedPlan();
+    });
     this.cargarPagos();
+  }
+
+  private syncSelectedPlan(): void {
+    if (this.userPickedPlan()) return;
+    const planes = this.planes();
+    if (!planes.length) return;
+    const actual = this.currentPlanCodigo();
+    const target = (actual && planes.find((p) => p.codigo === actual))
+      ?? planes.find((p) => p.codigo === 'INTERMEDIO')
+      ?? planes[0];
+    if (target && this.selectedPlan() !== target.codigo) this.selectedPlan.set(target.codigo);
+  }
+
+  selectPlan(codigo: string): void {
+    this.userPickedPlan.set(true);
+    this.selectedPlan.set(codigo);
   }
 
   private cargarPagos(): void {
