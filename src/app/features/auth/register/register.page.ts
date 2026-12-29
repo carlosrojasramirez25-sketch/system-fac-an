@@ -32,11 +32,12 @@ export class RegisterPage {
   private readonly consultaApi = inject(ConsultaApi);
   private readonly router = inject(Router);
 
-  readonly step = signal<Step>(1);
+  readonly onboarding = this.auth.needsOnboarding();
+  readonly step = signal<Step>(this.onboarding ? 2 : 1);
   readonly companyStep = signal<1 | 2>(1);
   readonly submitting = signal(false);
   readonly showPassword = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = signal<string | null>(this.onboarding ? 'Debes registrar tu empresa para continuar.' : null);
   readonly selectedPlan = signal<string | null>(null);
   readonly logoPreview = signal<string | null>(null);
   readonly logoFile = signal<File | null>(null);
@@ -182,16 +183,22 @@ export class RegisterPage {
   prev(): void {
     const current = this.step();
     if (current === 2 && this.companyStep() === 2) { this.companyStep.set(1); return; }
+    if (this.onboarding && current <= 2) return;
     if (current > 1) this.step.set((current - 1) as Step);
   }
 
+  logout(): void {
+    this.auth.logout();
+  }
+
   goTo(step: Step): void {
+    if (this.onboarding && step === 1) return;
     if (step < this.step()) this.step.set(step);
   }
 
   submit(): void {
     this.error.set(null);
-    if (this.accountForm.invalid) {
+    if (!this.onboarding && this.accountForm.invalid) {
       this.accountForm.markAllAsTouched();
       this.step.set(1);
       this.error.set('Completa los campos obligatorios de la cuenta.');
@@ -212,8 +219,13 @@ export class RegisterPage {
       return;
     }
 
-    const account = this.accountForm.getRawValue();
     const company = this.companyForm.getRawValue();
+    if (this.onboarding) {
+      this.uploadLogoThenCreateCompany(company);
+      return;
+    }
+
+    const account = this.accountForm.getRawValue();
     this.submitting.set(true);
 
     this.auth.register({
@@ -275,7 +287,7 @@ export class RegisterPage {
         this.auth.handleAuthSuccess(res);
         void this.router.navigate(['/dashboard']);
       },
-      error: (err) => this.error.set(this.apiError(err, 'Cuenta creada, pero no se pudo crear la empresa.')),
+      error: (err) => this.error.set(this.apiError(err, this.onboarding ? 'No se pudo crear la empresa.' : 'Cuenta creada, pero no se pudo crear la empresa. Inicia sesión para completar el registro.')),
     });
   }
 

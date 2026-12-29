@@ -3,15 +3,16 @@
     <aside class="border-b border-slate-200/70 bg-slate-950 px-7 py-8 text-white md:border-r md:border-b-0">
       <p class="m-0 text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Registro</p>
       <h2 class="mt-2 m-0 text-[1.7rem] font-extrabold tracking-[-0.03em]">Configura tu espacio</h2>
-      <p class="mt-2 m-0 text-[15px] leading-relaxed text-slate-400">Crea tu cuenta, empresa y sucursal.</p>
+      <p class="mt-2 m-0 text-[15px] leading-relaxed text-slate-400">{{ onboarding ? 'Completa el registro de tu empresa para continuar.' : 'Crea tu cuenta, empresa y sucursal.' }}</p>
 
       <div class="mt-8 grid gap-2.5">
         @for (s of [{n:1,l:'Cuenta',d:'Tus datos de acceso'},{n:2,l:'Empresa',d:'Datos fiscales y SUNAT'},{n:3,l:'Sucursal',d:'Local principal'},{n:4,l:'Plan',d:'Plan deseado'}]; track s.n) {
           <button type="button" (click)="goTo($any(s.n))" class="group flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3.5 text-left transition"
-            [class]="step() === s.n ? 'bg-white/10 ring-1 ring-white/15' : step() > s.n ? 'hover:bg-white/5' : 'opacity-50'">
+            [class]="(onboarding && s.n === 1 ? 'opacity-40 cursor-not-allowed' : '') + ' ' + (step() === s.n ? 'bg-white/10 ring-1 ring-white/15' : step() > s.n ? 'hover:bg-white/5' : 'opacity-50')"
+            [disabled]="onboarding && s.n === 1">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold transition"
-              [class]="step() > s.n ? 'bg-blue-500 text-white' : step() === s.n ? 'bg-white text-slate-950' : 'bg-white/10 text-slate-300'">
-              @if (step() > s.n) {
+              [class]="step() > s.n || (onboarding && s.n === 1) ? 'bg-blue-500 text-white' : step() === s.n ? 'bg-white text-slate-950' : 'bg-white/10 text-slate-300'">
+              @if (step() > s.n || (onboarding && s.n === 1)) {
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
               } @else { {{ s.n }} }
             </span>
@@ -33,7 +34,11 @@
           </h3>
           @if (step() === 2) { <p class="m-0 mt-1 text-xs text-slate-500">{{ companyStep() === 1 ? 'Datos fiscales' : 'Configuración SUNAT' }} · {{ companyStep() }}/2</p> }
         </div>
-        <a routerLink="/auth/login" class="text-sm font-semibold text-brand-600 transition hover:text-brand-700 hover:underline">Iniciar sesión</a>
+        @if (onboarding) {
+          <button type="button" (click)="logout()" class="text-sm font-semibold text-slate-500 transition hover:text-slate-800 hover:underline">Cerrar sesión</button>
+        } @else {
+          <a routerLink="/auth/login" class="text-sm font-semibold text-brand-600 transition hover:text-brand-700 hover:underline">Iniciar sesión</a>
+        }
       </div>
 
       @if (error()) {
@@ -204,7 +209,11 @@
           </div>
 
           <div class="mt-auto flex items-center justify-between pt-3">
-            <button type="button" (click)="prev()" class="h-11 rounded-xl px-6 text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">Atrás</button>
+            @if (!(onboarding && companyStep() === 1)) {
+              <button type="button" (click)="prev()" class="h-11 rounded-xl px-6 text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">Atrás</button>
+            } @else {
+              <span class="text-xs text-amber-700">Debes completar la empresa para usar el sistema.</span>
+            }
             <button type="submit" class="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-7 text-[15px] font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/15">Continuar <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg></button>
           </div>
         </form>

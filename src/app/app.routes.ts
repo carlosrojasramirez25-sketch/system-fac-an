@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
+import { companyGuard, guestGuard, onboardingGuard, permissionGuard } from './core/auth/auth.guard';
 import { AuthLayoutComponent } from './core/layout/auth-layout.component';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
 
@@ -8,17 +8,16 @@ export const routes: Routes = [
   {
     path: 'auth',
     component: AuthLayoutComponent,
-    canActivate: [guestGuard],
     children: [
-      { path: 'login', loadComponent: () => import('./features/auth/login/login.page').then((m) => m.LoginPage) },
-      { path: 'register', loadComponent: () => import('./features/auth/register/register.page').then((m) => m.RegisterPage) },
+      { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login/login.page').then((m) => m.LoginPage) },
+      { path: 'register', canActivate: [onboardingGuard], loadComponent: () => import('./features/auth/register/register.page').then((m) => m.RegisterPage) },
       { path: '', pathMatch: 'full', redirectTo: 'login' },
     ],
   },
   {
     path: '',
     component: MainLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [companyGuard],
     canActivateChild: [permissionGuard],
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },

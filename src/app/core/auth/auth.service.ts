@@ -19,6 +19,10 @@ export class AuthService {
   readonly user = this.userSignal.asReadonly();
   readonly isLoading = this.loadingSignal.asReadonly();
   readonly isAuthenticated = computed(() => !!this.userSignal());
+  readonly needsOnboarding = computed(() => {
+    const u = this.userSignal();
+    return !!u && u.role === 'PROPIETARIO' && !u.tenantId;
+  });
 
   login(payload: LoginRequest): Observable<AuthResponse> {
     this.loadingSignal.set(true);
