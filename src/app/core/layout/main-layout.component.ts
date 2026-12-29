@@ -8,6 +8,8 @@ import { MenuApi, MenuItem } from './menu.api';
 import { PermissionService } from '../auth/permission.service';
 import { ContextBadgeComponent } from './context-badge.component';
 import { SuscripcionStateService } from '../suscripcion/suscripcion-state.service';
+import { NetworkService } from '../offline/network.service';
+import { OfflineQueueService } from '../offline/offline-queue.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -118,6 +120,20 @@ import { SuscripcionStateService } from '../suscripcion/suscripcion-state.servic
           </button>
         </div>
         <main class="flex-1 p-3 sm:p-4 lg:p-5"><div class="mx-auto w-full max-w-[1720px]">
+          @if (!online()) {
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-[13px] text-slate-800">
+              <span><span class="font-semibold">Sin conexión.</span> Puedes seguir trabajando; los cambios se guardarán en cola y se enviarán al volver el internet.</span>
+              @if (offlineQueue.pendingCount() > 0) { <span class="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white">{{ offlineQueue.pendingCount() }} pendiente(s)</span> }
+            </div>
+          } @else if (offlineQueue.pendingCount() > 0 || offlineQueue.syncing()) {
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[13px] text-blue-900">
+              <span>{{ offlineQueue.syncing() ? 'Sincronizando cambios pendientes...' : 'Hay cambios pendientes por sincronizar.' }}</span>
+              <div class="flex items-center gap-2">
+                <span class="rounded-full bg-blue-700 px-2.5 py-1 text-[11px] font-semibold text-white">{{ offlineQueue.pendingCount() }} pendiente(s)</span>
+                <button type="button" (click)="offlineQueue.sync()" class="font-semibold underline underline-offset-2">Sincronizar ahora</button>
+              </div>
+            </div>
+          }
           @if (accessDenied()) {
             <div class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">No tienes permisos para acceder a esa sección.</div>
           }
@@ -167,8 +183,11 @@ export class MainLayoutComponent {
   );
 
   private readonly suscripcionState = inject(SuscripcionStateService);
+  private readonly network = inject(NetworkService);
+  readonly offlineQueue = inject(OfflineQueueService);
   readonly isPlatformAdmin = computed(() => this.user()?.role === 'ADMIN_PLATAFORMA');
   readonly suscripcion = this.suscripcionState.state;
+  readonly online = this.network.online;
   readonly graceInfo = computed(() => {
     const sub = this.suscripcion()?.suscripcion;
     if (!sub?.en_gracia) return null;

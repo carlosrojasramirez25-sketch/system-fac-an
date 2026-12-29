@@ -47,9 +47,11 @@ export class AuthService {
     return this.api.me().pipe(
       tap((res) => this.handleAuthSuccess(res)),
       map((res) => res.user),
-      catchError(() => {
-        this.clearSession();
-        return of(null);
+      catchError((err) => {
+        const status = (err as any)?.status;
+        const offline = (typeof navigator !== 'undefined' && !navigator.onLine) || status === 0 || status === 504;
+        if (!offline) this.clearSession();
+        return of(this.userSignal());
       }),
     );
   }

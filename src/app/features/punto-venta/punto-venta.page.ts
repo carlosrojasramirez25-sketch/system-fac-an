@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-documento.api';
@@ -11,6 +11,7 @@ import { ClienteApi, type Cliente, type CreateClientePayload, type TipoPersona }
 import { ConsultaApi } from '../../core/consulta/consulta.api';
 import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../../core/ubigeo/ubigeo.api';
 import { VentaApi, type AvailableAdvance } from '../../core/ventas/venta.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { environment } from '../../../environments/environment';
 
 interface Product { id: string; name: string; price: number; category: string; categoryId: string | null; imageUrl: string | null; }
@@ -376,6 +377,7 @@ export class PuntoVentaPage {
   private readonly consultaApi = inject(ConsultaApi);
   private readonly ubigeoApi = inject(UbigeoApi);
   private readonly ventaApi = inject(VentaApi);
+  private readonly auth = inject(AuthService);
 
   readonly query = signal('');
   readonly category = signal('Todos');
@@ -477,6 +479,16 @@ export class PuntoVentaPage {
   });
 
   constructor() {
+    effect(() => {
+      const user = this.auth.user();
+      const sucursalId = user?.sucursalId ?? null;
+      const tenantId = user?.tenantId ?? null;
+      untracked(() => {
+        this.seriesList.set([]);
+        this.series.set(this.defaultSeries());
+        if (tenantId && sucursalId) this.loadSeries();
+      });
+    });
     this.tipoDocumentoApi.list().subscribe({
       next: (rows) => {
         const active = rows.filter((r) => r.activo);
