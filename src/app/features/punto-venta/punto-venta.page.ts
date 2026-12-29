@@ -4,7 +4,12 @@ import { DecimalPipe } from '@angular/common';
 import { TipoDocumentoApi, type TipoDocumento } from '../../core/catalogos/tipo-documento.api';
 import { ProductoApi, type Producto } from '../../core/productos/producto.api';
 import { CategoriaApi, type Categoria } from '../../core/categorias/categoria.api';
-import { ClienteApi, type Cliente } from '../../core/clientes/cliente.api';
+import { MarcaApi, type Marca } from '../../core/marcas/marca.api';
+import { UnidadApi, type Unidad } from '../../core/unidades/unidad.api';
+import { ProductoConceptoApi, type ProductoConcepto } from '../../core/producto-conceptos/producto-concepto.api';
+import { ClienteApi, type Cliente, type CreateClientePayload, type TipoPersona } from '../../core/clientes/cliente.api';
+import { ConsultaApi } from '../../core/consulta/consulta.api';
+import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../../core/ubigeo/ubigeo.api';
 import { VentaApi, type AvailableAdvance } from '../../core/ventas/venta.api';
 import { environment } from '../../../environments/environment';
 
@@ -80,7 +85,7 @@ interface CartItem { product: Product; qty: number; price: number; }
             </label>
           }
           @if (showRegisterClient()) {
-            <button type="button" class="inline-flex h-11 items-center justify-center gap-2 self-end whitespace-nowrap sm:ml-auto rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(5,150,105,.85)] transition hover:bg-emerald-700">
+            <button type="button" (click)="openQuickClient()" class="inline-flex h-11 items-center justify-center gap-2 self-end whitespace-nowrap sm:ml-auto rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(5,150,105,.85)] transition hover:bg-emerald-700">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21C7.043 21 4.862 20.355 3 19.234Z"/></svg>
               Registrar cliente
             </button>
@@ -103,7 +108,7 @@ interface CartItem { product: Product; qty: number; price: number; }
                 @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
               </select>
             </label>
-            <button type="button" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] transition hover:bg-blue-700">
+            <button type="button" (click)="openQuickProduct()" class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] transition hover:bg-blue-700">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
               Crear producto
             </button>
@@ -258,6 +263,105 @@ interface CartItem { product: Product; qty: number; price: number; }
         <button type="button" (click)="togglePosField('showRegisterClient')" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-100"><span>Registrar cliente</span><span class="text-xs text-emerald-600">{{ showRegisterClient() ? '?' : '' }}</span></button>
       </div>
     }
+
+    @if (showQuickClient()) {
+      <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4 sm:p-6" (click)="closeQuickClient()">
+        <div class="flex w-full max-w-4xl flex-col overflow-hidden rounded-md border border-slate-300 bg-white shadow-2xl max-h-[calc(100vh-2rem)]" (click)="$event.stopPropagation()">
+          <div class="flex items-center justify-between border-b border-slate-300 bg-[#f8f9fa] px-5 py-3">
+            <div class="flex items-center gap-3"><h3 class="m-0 text-[17px] font-semibold text-slate-800">Nuevo cliente</h3><span class="inline-flex items-center rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">Punto de venta</span></div>
+            <button type="button" (click)="closeQuickClient()" class="grid h-8 w-8 place-items-center rounded text-slate-500 hover:bg-slate-200 hover:text-slate-800" aria-label="Cerrar"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
+          </div>
+          <div class="border-b border-slate-200 bg-white px-5 py-3 flex items-center gap-2">
+            <button type="button" (click)="saveQuickClient()" [disabled]="savingQuickClient() || !clientForm().razon_social.trim() || !clientForm().nro_doc.trim()" class="inline-flex h-8 items-center rounded border border-emerald-700 bg-emerald-600 px-3 text-[13px] font-medium text-white hover:bg-emerald-700 disabled:opacity-50">{{ savingQuickClient() ? 'Guardando...' : 'Guardar' }}</button>
+            <button type="button" (click)="closeQuickClient()" class="inline-flex h-8 items-center rounded border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Descartar</button>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div class="grid gap-x-8 gap-y-4 md:grid-cols-2">
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Tipo documento <span class="text-red-500">*</span></span>
+                <select [ngModel]="clientForm().tipo_doc_codigo" (ngModelChange)="patchClient({tipo_doc_codigo:$event, tipo_persona: $event==='6'?'JURIDICA':'NATURAL'})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="6">RUC</option><option value="1">DNI</option><option value="4">CARNET EXTRANJERIA</option><option value="7">PASAPORTE</option><option value="0">OTROS</option></select>
+              </label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">N?mero documento <span class="text-red-500">*</span></span>
+                <div class="flex items-center gap-2 border-b border-slate-300 focus-within:border-[#714B67]">
+                  <input [ngModel]="clientForm().nro_doc" (ngModelChange)="patchClient({nro_doc:$event})" class="h-9 w-full border-0 bg-transparent px-0 text-[13px] outline-none" [placeholder]="clientForm().tipo_doc_codigo==='6' ? '11 d?gitos' : 'N?mero'" />
+                  @if (clientForm().tipo_doc_codigo === '6') { <button type="button" (click)="consultarRucPos()" [disabled]="consultandoRuc()" class="shrink-0 text-[12px] font-medium text-[#714B67] hover:underline disabled:opacity-50">{{ consultandoRuc() ? 'Consultando...' : 'Consultar SUNAT' }}</button> }
+                </div>
+                @if (quickClientConsultaMsg()) { <span class="text-[11px] text-emerald-600">{{ quickClientConsultaMsg() }}</span> }
+              </label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Tipo persona</span><select [ngModel]="clientForm().tipo_persona" (ngModelChange)="patchClient({tipo_persona:$event})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="JURIDICA">Jur?dica</option><option value="NATURAL">Natural</option></select></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">{{ clientForm().tipo_persona === 'JURIDICA' ? 'Raz?n social' : 'Nombre completo' }} <span class="text-red-500">*</span></span><input [ngModel]="clientForm().razon_social" (ngModelChange)="patchClient({razon_social:$event})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+              <label class="grid gap-1 md:col-span-2"><span class="text-[13px] text-slate-700">Nombre comercial</span><input [ngModel]="clientForm().nombre_comercial || ''" (ngModelChange)="patchClient({nombre_comercial:$event})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+              <label class="grid gap-1 md:col-span-2"><span class="text-[13px] text-slate-700">Direcci?n</span><input [ngModel]="clientForm().direccion || ''" (ngModelChange)="patchClient({direccion:$event})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" placeholder="Direcci?n fiscal / domicilio" /></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Departamento</span><select [ngModel]="dep()" (ngModelChange)="onDepChange($event)" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Seleccionar</option>@for (d of departamentos(); track d.codigo) { <option [value]="d.codigo">{{ d.nombre }}</option> }</select></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Provincia</span><select [ngModel]="prov()" (ngModelChange)="onProvChange($event)" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Seleccionar</option>@for (p of provincias(); track p.codigo) { <option [value]="p.codigo">{{ p.nombre }}</option> }</select></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Distrito</span><select [ngModel]="dist()" (ngModelChange)="onDistChange($event)" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Seleccionar</option>@for (d of distritos(); track d.codigo) { <option [value]="d.codigo">{{ d.nombre }}</option> }</select></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Ubigeo</span><input [ngModel]="clientForm().ubigeo || ''" readonly class="h-9 border-0 border-b border-slate-200 bg-transparent px-0 text-[13px] text-slate-500 outline-none" placeholder="Se completa al elegir distrito" /></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Email</span><input [ngModel]="clientForm().email || ''" (ngModelChange)="patchClient({email:$event})" type="email" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+              <label class="grid gap-1"><span class="text-[13px] text-slate-700">Tel?fono</span><input [ngModel]="clientForm().telefono || ''" (ngModelChange)="patchClient({telefono:$event})" class="h-9 border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+              <div class="flex items-center gap-6 pt-2 md:col-span-2">
+                <label class="inline-flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" [ngModel]="clientForm().retenedor" (ngModelChange)="patchClient({retenedor:$event})" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" /> Agente retenedor</label>
+                <label class="inline-flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" [ngModel]="clientForm().activo" (ngModelChange)="patchClient({activo:$event})" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" /> Activo</label>
+              </div>
+            </div>
+            @if (quickClientError()) { <p class="m-0 mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{{ quickClientError() }}</p> }
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (showQuickProduct()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 sm:p-6" (click)="closeQuickProduct()">
+        <div class="flex w-full max-w-5xl flex-col overflow-hidden rounded-md border border-slate-300 bg-white shadow-2xl max-h-[calc(100vh-2rem)]" (click)="$event.stopPropagation()">
+          <div class="flex items-center justify-between border-b border-slate-300 bg-[#f8f9fa] px-5 py-3">
+            <div class="flex items-center gap-3"><h3 class="m-0 text-[17px] font-semibold text-slate-800">Nuevo producto</h3><span class="inline-flex items-center rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">Punto de venta</span></div>
+            <button type="button" (click)="closeQuickProduct()" class="grid h-8 w-8 place-items-center rounded text-slate-500 hover:bg-slate-200 hover:text-slate-800" aria-label="Cerrar"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
+          </div>
+          <div class="border-b border-slate-200 bg-white px-5 py-3 flex items-center gap-2">
+            <button type="button" (click)="saveQuickProduct()" [disabled]="savingQuickProduct() || !productForm().descripcion.trim()" class="inline-flex h-8 items-center rounded border border-blue-700 bg-blue-600 px-3 text-[13px] font-medium text-white hover:bg-blue-700 disabled:opacity-50">{{ savingQuickProduct() ? 'Guardando...' : 'Guardar' }}</button>
+            <button type="button" (click)="closeQuickProduct()" class="inline-flex h-8 items-center rounded border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Descartar</button>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+              <div class="min-w-0 flex-1">
+                <label class="block"><span class="mb-1 block text-[13px] font-medium text-slate-700">Nombre del producto <span class="text-red-500">*</span></span><input type="text" [ngModel]="productForm().descripcion" (ngModelChange)="patchProduct({descripcion:$event})" placeholder="Ej. Laptop HP 15&quot;" class="h-11 w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 text-[28px] font-medium text-slate-900 outline-none placeholder:text-slate-300 focus:border-[#714B67]" /></label>
+                <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+                  <label class="inline-flex items-center gap-2 text-[13px] text-slate-700"><input type="radio" name="posTipoProducto" [checked]="productForm().tipo==='PRODUCTO'" (change)="patchProduct({tipo:'PRODUCTO'})" class="h-4 w-4 border-slate-300 text-[#714B67]" /> Producto</label>
+                  <label class="inline-flex items-center gap-2 text-[13px] text-slate-700"><input type="radio" name="posTipoProducto" [checked]="productForm().tipo==='SERVICIO'" (change)="patchProduct({tipo:'SERVICIO'})" class="h-4 w-4 border-slate-300 text-[#714B67]" /> Servicio</label>
+                  <label class="sm:ml-4 inline-flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" [ngModel]="productForm().activo" (ngModelChange)="patchProduct({activo:$event})" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" /> Activo</label>
+                </div>
+              </div>
+              <div class="w-full shrink-0 lg:w-[140px]">
+                <div class="group relative aspect-square overflow-hidden border border-slate-300 bg-slate-50">
+                  @if (productForm().imagen_preview) { <img [src]="productForm().imagen_preview" alt="Imagen" class="h-full w-full object-cover" /> }
+                  @else { <div class="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400"><svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Z"/></svg><span class="text-[11px]">Imagen</span></div> }
+                  <label class="absolute inset-0 flex cursor-pointer items-center justify-center bg-slate-900/0 text-transparent transition group-hover:bg-slate-900/35 group-hover:text-white" [class.pointer-events-none]="uploadingImage()"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" (change)="onProductImageSelected($event)" /><span class="rounded bg-white/90 px-2 py-1 text-[11px] font-medium text-slate-800 shadow-sm">{{ uploadingImage() ? 'Subiendo...' : 'Cambiar' }}</span></label>
+                </div>
+                @if (productForm().imagen_url && !uploadingImage()) { <button type="button" (click)="removeProductImage()" class="mt-1 w-full text-center text-[12px] text-[#714B67] hover:underline">Quitar imagen</button> }
+              </div>
+            </div>
+            <div class="mt-6 border-b border-slate-200"><span class="inline-block border-b-2 border-[#714B67] px-1 pb-2 text-[13px] font-medium text-slate-800">Informaci?n general</span></div>
+            <div class="mt-5 grid gap-x-10 gap-y-4 md:grid-cols-2">
+              <div class="space-y-4">
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">C?digo interno</span><input type="text" [ngModel]="productForm().codigo" (ngModelChange)="patchProduct({codigo:$event})" placeholder="SKU / c?digo" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">C?digo SUNAT</span><input type="text" [ngModel]="productForm().codigo_sunat" (ngModelChange)="patchProduct({codigo_sunat:$event})" placeholder="Opcional" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Categor?a</span><select [ngModel]="productForm().categoria_id" (ngModelChange)="patchProduct({categoria_id:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Sin categor?a</option>@for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Marca</span><select [ngModel]="productForm().marca_id" (ngModelChange)="patchProduct({marca_id:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Sin marca</option>@for (m of marcas(); track m.id) { <option [value]="m.id">{{ m.nombre }}</option> }</select></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Concepto</span><select [ngModel]="productForm().producto_concepto_id" (ngModelChange)="patchProduct({producto_concepto_id:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="">Sin concepto</option>@for (c of conceptos(); track c.id) { <option [value]="c.id">{{ c.codigo }} - {{ c.nombre }}</option> }</select></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Unidad</span><select [ngModel]="productForm().unidad_codigo" (ngModelChange)="patchProduct({unidad_codigo:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]">@for (u of unidades(); track u.codigo) { <option [value]="u.codigo">{{ u.codigo }} - {{ u.nombre }}</option> }@if (!unidades().length) { <option value="NIU">NIU - UNIDAD</option> }</select></label>
+              </div>
+              <div class="space-y-4">
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Precio de venta</span><div class="flex items-center gap-2 border-b border-slate-300 focus-within:border-[#714B67]"><span class="text-[13px] text-slate-500">{{ productForm().moneda }}</span><input type="text" inputmode="decimal" [ngModel]="productForm().precio_venta" (ngModelChange)="patchProduct({precio_venta:$event})" placeholder="0.00" class="h-8 w-full border-0 bg-transparent px-0 text-[13px] outline-none" /></div></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Costo</span><div class="flex items-center gap-2 border-b border-slate-300 focus-within:border-[#714B67]"><span class="text-[13px] text-slate-500">{{ productForm().moneda }}</span><input type="text" inputmode="decimal" [ngModel]="productForm().costo" (ngModelChange)="patchProduct({costo:$event})" placeholder="0.00" class="h-8 w-full border-0 bg-transparent px-0 text-[13px] outline-none" /></div></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Moneda</span><select [ngModel]="productForm().moneda" (ngModelChange)="patchProduct({moneda:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="PEN">PEN - Soles</option><option value="USD">USD - D?lares</option></select></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Afectaci?n IGV</span><select [ngModel]="productForm().afectacion_igv" (ngModelChange)="patchProduct({afectacion_igv:$event})" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]"><option value="GRAVADO">Gravado</option><option value="EXONERADO">Exonerado</option><option value="INAFECTO">Inafecto</option><option value="EXPORTACION">Exportaci?n</option><option value="GRATUITO">Gratuito</option></select></label>
+                <label class="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3"><span class="text-[13px] text-slate-700">Peso (kg)</span><input type="text" inputmode="decimal" [ngModel]="productForm().peso" (ngModelChange)="patchProduct({peso:$event})" placeholder="Opcional" class="h-8 w-full border-0 border-b border-slate-300 bg-transparent px-0 text-[13px] outline-none focus:border-[#714B67]" /></label>
+                <div class="grid grid-cols-[160px_minmax(0,1fr)] items-start gap-3 pt-1"><span class="pt-0.5 text-[13px] text-slate-700">Opciones</span><div class="space-y-2.5"><label class="flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" [ngModel]="productForm().precio_incluye_igv" (ngModelChange)="patchProduct({precio_incluye_igv:$event})" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" /> Precio incluye IGV</label><label class="flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" [ngModel]="productForm().controla_stock" (ngModelChange)="patchProduct({controla_stock:$event})" class="h-4 w-4 rounded border-slate-300 text-[#714B67]" /> Controla stock</label></div></div>
+              </div>
+            </div>
+            @if (quickProductError()) { <p class="m-0 mt-5 rounded border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{{ quickProductError() }}</p> }
+          </div>
+        </div>
+      </div>
+    }
     </div>
   `,
 })
@@ -265,7 +369,12 @@ export class PuntoVentaPage {
   private readonly tipoDocumentoApi = inject(TipoDocumentoApi);
   private readonly productoApi = inject(ProductoApi);
   private readonly categoriaApi = inject(CategoriaApi);
+  private readonly marcaApi = inject(MarcaApi);
+  private readonly unidadApi = inject(UnidadApi);
+  private readonly conceptoApi = inject(ProductoConceptoApi);
   private readonly clienteApi = inject(ClienteApi);
+  private readonly consultaApi = inject(ConsultaApi);
+  private readonly ubigeoApi = inject(UbigeoApi);
   private readonly ventaApi = inject(VentaApi);
 
   readonly query = signal('');
@@ -332,6 +441,27 @@ export class PuntoVentaPage {
   readonly advances = signal<AvailableAdvance[]>([]);
   readonly advanceSelections = signal<{ id: string; monto: number }[]>([]);
   readonly advancesLoading = signal(false);
+
+  readonly showQuickClient = signal(false);
+  readonly savingQuickClient = signal(false);
+  readonly quickClientError = signal('');
+  readonly quickClientConsultaMsg = signal('');
+  readonly consultandoRuc = signal(false);
+  readonly clientForm = signal<CreateClientePayload>({ tipo_doc_codigo: '6', nro_doc: '', tipo_persona: 'JURIDICA', razon_social: '', nombre_comercial: '', direccion: '', ubigeo: '', email: '', telefono: '', retenedor: false, activo: true });
+  readonly departamentos = signal<Departamento[]>([]);
+  readonly provincias = signal<Provincia[]>([]);
+  readonly distritos = signal<Distrito[]>([]);
+  readonly dep = signal(''); readonly prov = signal(''); readonly dist = signal('');
+
+  readonly showQuickProduct = signal(false);
+  readonly savingQuickProduct = signal(false);
+  readonly quickProductError = signal('');
+  readonly uploadingImage = signal(false);
+  readonly marcas = signal<Marca[]>([]);
+  readonly unidades = signal<Unidad[]>([]);
+  readonly conceptos = signal<ProductoConcepto[]>([]);
+  readonly productForm = signal<any>({ descripcion: '', codigo: '', codigo_sunat: '', imagen_url: '', imagen_preview: '', categoria_id: '', marca_id: '', producto_concepto_id: '', unidad_codigo: 'NIU', tipo: 'PRODUCTO', moneda: 'PEN', precio_venta: '', costo: '', peso: '', afectacion_igv: 'GRAVADO', precio_incluye_igv: true, controla_stock: false, activo: true });
+
   private advancesDoc = '';
   readonly docMatches = computed(() => {
     const raw = this.docInput().trim().toLowerCase();
@@ -757,5 +887,98 @@ export class PuntoVentaPage {
     const v = Math.max(0, Number.isFinite(n) ? n : 0);
     return v.toFixed(2);
   }
-}
 
+  openQuickClient(): void {
+    this.quickClientError.set(''); this.quickClientConsultaMsg.set('');
+    const isRuc = this.isRucDoc();
+    const digits = this.docNumber();
+    this.clientForm.set({ tipo_doc_codigo: isRuc ? '6' : '1', nro_doc: digits.length === (isRuc ? 11 : 8) ? digits : '', tipo_persona: isRuc ? 'JURIDICA' : 'NATURAL', razon_social: this.customerName() || '', nombre_comercial: '', direccion: '', ubigeo: '', email: '', telefono: '', retenedor: false, activo: true });
+    this.dep.set(''); this.prov.set(''); this.dist.set(''); this.provincias.set([]); this.distritos.set([]);
+    this.showQuickClient.set(true);
+    if (!this.departamentos().length) this.ubigeoApi.departamentos().subscribe({ next: (r) => this.departamentos.set(r ?? []), error: () => this.departamentos.set([]) });
+  }
+  closeQuickClient(): void { if (!this.savingQuickClient()) this.showQuickClient.set(false); }
+  patchClient(p: Partial<CreateClientePayload>): void { this.clientForm.set({ ...this.clientForm(), ...p }); }
+  consultarRucPos(): void {
+    const ruc = (this.clientForm().nro_doc || '').trim();
+    if (!/^\d{11}$/.test(ruc)) { this.quickClientError.set('Ingresa un RUC de 11 d?gitos.'); return; }
+    this.consultandoRuc.set(true); this.quickClientError.set(''); this.quickClientConsultaMsg.set('');
+    this.consultaApi.consultarRuc(ruc).subscribe({
+      next: (res) => {
+        this.patchClient({ nro_doc: res.ruc || ruc, razon_social: res.razon_social || this.clientForm().razon_social, direccion: res.direccion || this.clientForm().direccion, ubigeo: res.ubigeo || this.clientForm().ubigeo });
+        this.loadUbigeoFromValue(res.ubigeo || '');
+        this.consultandoRuc.set(false);
+        this.quickClientConsultaMsg.set(res.es_baja ? `Encontrado (estado: ${res.estado || 'BAJA'})` : `Encontrado: ${res.condicion || res.estado || 'ACTIVO'}`);
+      },
+      error: (err) => { this.consultandoRuc.set(false); this.quickClientError.set(err?.error?.message || err?.error?.error || 'No se pudo consultar el RUC.'); },
+    });
+  }
+  onDepChange(codigo: string): void {
+    this.dep.set(codigo || ''); this.prov.set(''); this.dist.set(''); this.provincias.set([]); this.distritos.set([]); this.patchClient({ ubigeo: '' });
+    if (this.dep()) this.ubigeoApi.provincias(this.dep()).subscribe({ next: (r) => this.provincias.set(r ?? []), error: () => this.provincias.set([]) });
+  }
+  onProvChange(codigo: string): void {
+    this.prov.set(codigo || ''); this.dist.set(''); this.distritos.set([]); this.patchClient({ ubigeo: '' });
+    if (this.dep() && this.prov()) this.ubigeoApi.distritos(this.dep(), this.prov()).subscribe({ next: (r) => this.distritos.set(r ?? []), error: () => this.distritos.set([]) });
+  }
+  onDistChange(codigo: string): void { this.dist.set(codigo || ''); this.patchClient({ ubigeo: (this.dep() && this.prov() && this.dist()) ? `${this.dep()}${this.prov()}${this.dist()}` : '' }); }
+  private loadUbigeoFromValue(u?: string | null): void {
+    const v = (u || '').replace(/\D/g, ''); this.dep.set(v.slice(0,2)); this.prov.set(v.slice(2,4)); this.dist.set(v.slice(4,6));
+    this.provincias.set([]); this.distritos.set([]);
+    if (this.dep()) this.ubigeoApi.provincias(this.dep()).subscribe({ next: (p) => { this.provincias.set(p ?? []); if (this.dep() && this.prov()) this.ubigeoApi.distritos(this.dep(), this.prov()).subscribe({ next: (d) => this.distritos.set(d ?? []), error: () => this.distritos.set([]) }); }, error: () => this.provincias.set([]) });
+  }
+  saveQuickClient(): void {
+    const f = this.clientForm();
+    if (!f.tipo_doc_codigo?.trim() || !f.nro_doc?.trim() || !f.razon_social?.trim()) { this.quickClientError.set('Tipo de documento, n?mero y raz?n social son obligatorios.'); return; }
+    const payload: CreateClientePayload = { ...f, tipo_doc_codigo: f.tipo_doc_codigo.trim(), nro_doc: f.nro_doc.trim(), razon_social: f.razon_social.trim(), nombre_comercial: f.nombre_comercial?.trim() || null, direccion: f.direccion?.trim() || null, ubigeo: f.ubigeo?.trim() || null, email: f.email?.trim() || null, telefono: f.telefono?.trim() || null, retenedor: !!f.retenedor, activo: !!f.activo };
+    this.savingQuickClient.set(true); this.quickClientError.set('');
+    this.clienteApi.create(payload).subscribe({
+      next: (c) => {
+        this.savingQuickClient.set(false); this.showQuickClient.set(false);
+        const pos = this.toPosClient(c);
+        this.clients.update((rows) => { const rest = rows.filter((r) => r.id !== pos.id); return [...rest, pos].sort((a, b) => a.name.localeCompare(b.name)); });
+        this.docType.set(pos.type === 'factura' ? '01' : '03'); this.loadSeries();
+        this.docNumber.set(pos.doc); this.customerName.set(pos.name); this.docInput.set(`${pos.doc} - ${pos.name}`); this.selectedClientId.set(pos.id); this.saleError.set('');
+      },
+      error: (err) => { this.savingQuickClient.set(false); this.quickClientError.set(err?.error?.message || err?.error?.error || 'No se pudo registrar el cliente.'); },
+    });
+  }
+
+  openQuickProduct(): void {
+    this.quickProductError.set(''); this.uploadingImage.set(false);
+    const catId = this.category() !== 'Todos' ? this.category() : '';
+    this.productForm.set({ descripcion: this.query().trim(), codigo: '', codigo_sunat: '', imagen_url: '', imagen_preview: '', categoria_id: catId, marca_id: '', producto_concepto_id: '', unidad_codigo: this.unidades()[0]?.codigo ?? 'NIU', tipo: 'PRODUCTO', moneda: 'PEN', precio_venta: '', costo: '', peso: '', afectacion_igv: 'GRAVADO', precio_incluye_igv: true, controla_stock: false, activo: true });
+    this.showQuickProduct.set(true);
+    if (!this.marcas().length) this.marcaApi.list().subscribe({ next: (r) => this.marcas.set((r ?? []).filter((x: any) => x.activo)), error: () => {} });
+    if (!this.unidades().length) this.unidadApi.list().subscribe({ next: (r) => this.unidades.set((r ?? []).filter((x: any) => x.activo)), error: () => {} });
+    if (!this.conceptos().length) this.conceptoApi.list().subscribe({ next: (r) => this.conceptos.set((r ?? []).filter((x: any) => x.activo)), error: () => {} });
+  }
+  closeQuickProduct(): void { if (!this.savingQuickProduct()) this.showQuickProduct.set(false); }
+  patchProduct(p: any): void { this.productForm.set({ ...this.productForm(), ...p }); }
+  onProductImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement; const file = input.files?.[0]; input.value = ''; if (!file) return;
+    if (!file.type.startsWith('image/')) { this.quickProductError.set('Selecciona una imagen v?lida.'); return; }
+    if (file.size > 2 * 1024 * 1024) { this.quickProductError.set('La imagen no debe superar 2MB.'); return; }
+    this.quickProductError.set(''); this.uploadingImage.set(true); this.patchProduct({ imagen_preview: URL.createObjectURL(file) });
+    this.productoApi.uploadImage(file).subscribe({
+      next: (res) => { this.patchProduct({ imagen_url: res.url, imagen_preview: this.imgUrl(res.url) || res.url }); this.uploadingImage.set(false); },
+      error: (err) => { this.uploadingImage.set(false); this.patchProduct({ imagen_url: '', imagen_preview: '' }); this.quickProductError.set(err?.error?.message || 'No se pudo subir la imagen.'); },
+    });
+  }
+  removeProductImage(): void { this.patchProduct({ imagen_url: '', imagen_preview: '' }); }
+  saveQuickProduct(): void {
+    const f = this.productForm();
+    const descripcion = (f.descripcion || '').trim();
+    if (!descripcion) { this.quickProductError.set('La descripci?n es obligatoria.'); return; }
+    const num = (v: any) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? Math.max(0, n) : undefined; };
+    const payload: any = { descripcion, codigo: (f.codigo||'').trim() || undefined, codigo_sunat: (f.codigo_sunat||'').trim() || undefined, imagen_url: f.imagen_url || undefined, categoria_id: f.categoria_id ? Number(f.categoria_id) : undefined, marca_id: f.marca_id ? Number(f.marca_id) : undefined, producto_concepto_id: f.producto_concepto_id ? Number(f.producto_concepto_id) : undefined, unidad_codigo: f.unidad_codigo || 'NIU', tipo: f.tipo, moneda: f.moneda, precio_venta: num(f.precio_venta), costo: num(f.costo), peso: num(f.peso), afectacion_igv: f.afectacion_igv, precio_incluye_igv: !!f.precio_incluye_igv, controla_stock: !!f.controla_stock, activo: !!f.activo };
+    this.savingQuickProduct.set(true); this.quickProductError.set('');
+    this.productoApi.create(payload).subscribe({
+      next: (p) => {
+        this.savingQuickProduct.set(false); this.showQuickProduct.set(false); this.loadProducts();
+        this.add({ id: String(p.id), name: p.descripcion, price: +p.precio_venta! || 0, category: p.categoria?.nombre ?? '', categoryId: p.categoria?.id ? String(p.categoria.id) : (p.categoria_id ? String(p.categoria_id) : null), imageUrl: this.imgUrl(p.imagen_url) });
+      },
+      error: (err) => { this.savingQuickProduct.set(false); this.quickProductError.set(err?.error?.message || err?.error?.error || 'No se pudo crear el producto.'); },
+    });
+  }
+}
