@@ -158,9 +158,22 @@ import { SuscripcionStateService } from '../../core/suscripcion/suscripcion-stat
             <span class="text-sm font-medium text-slate-700">Comprobante de pago</span>
             <label class="mt-1 flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center transition hover:border-blue-300 hover:bg-blue-50/40">
               <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,application/pdf" (change)="onFileSelected($event)" />
-              <span class="text-sm font-semibold text-slate-700">{{ archivo() ? archivo()!.name : 'Seleccionar imagen o PDF' }}</span>
-              <span class="text-xs text-slate-500">JPG, PNG, WEBP o PDF. Máximo 5 MB.</span>
+              @if (archivoPreview()) {
+                <img [src]="archivoPreview()!" alt="Vista previa del comprobante" class="max-h-44 w-auto max-w-full rounded-lg border border-slate-200 bg-white object-contain" />
+                <span class="text-xs font-semibold text-slate-700 break-all">{{ archivo()?.name }}</span>
+                <span class="text-[11px] text-slate-500">Haz clic para cambiar la imagen</span>
+              } @else if (archivo()) {
+                <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-red-100 text-xs font-bold text-red-700">PDF</span>
+                <span class="text-sm font-semibold text-slate-700 break-all">{{ archivo()?.name }}</span>
+                <span class="text-[11px] text-slate-500">Haz clic para cambiar el archivo</span>
+              } @else {
+                <span class="text-sm font-semibold text-slate-700">Seleccionar imagen o PDF</span>
+                <span class="text-xs text-slate-500">JPG, PNG, WEBP o PDF. Máximo 5 MB.</span>
+              }
             </label>
+            @if (archivoError()) {
+              <p class="mt-2 m-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ archivoError() }}</p>
+            }
             <button type="button" (click)="enviarPago()" [disabled]="submitting() || !!state()?.pago_pendiente"
               class="mt-auto inline-flex h-11 items-center justify-center rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
               {{ submitting() ? 'Enviando...' : (state()?.pago_pendiente ? 'Ya tienes un pago pendiente' : 'Enviar comprobante') }}
@@ -205,10 +218,14 @@ export class MiPlanPage {
   readonly referencia = signal('');
   readonly notas = signal('');
   readonly archivo = signal<File | null>(null);
+  readonly archivoPreview = signal<string | null>(null);
+  readonly archivoError = signal<string | null>(null);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
   private readonly userPickedPlan = signal(false);
+  private readonly maxComprobanteBytes = 5 * 1024 * 1024;
+  private readonly allowedComprobanteTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
   readonly currentPlanName = computed(() => {
     const s = this.state();
@@ -297,9 +314,25 @@ export class MiPlanPage {
     this.notas.set((event.target as HTMLTextAreaElement).value);
   }
 
-  onFileSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    this.archivo.set(file);
+  async onFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.archivoError.set(null);
+
+    if (!file) {
+      this.clearArchivo();
+      return;
+    }
+
+    const validationError = await this.validateComprobante(file);
+    if (validationError) {
+      this.clearArchivo();
+      input.value = '';
+      this.archivoError.set(validationError);
+      return;
+    }
+
+    this.setArchivo(file);
   }
 
   enviarPago(): void {
@@ -315,6 +348,10 @@ export class MiPlanPage {
       this.error.set('Adjunta tu comprobante de pago.');
       return;
     }
+    if (this.archivoError()) {
+      this.error.set(this.archivoError());
+      return;
+    }
 
     const form = new FormData();
     form.append('plan_codigo', plan);
@@ -327,13 +364,99 @@ export class MiPlanPage {
     this.suscripcionApi.pagar(form).pipe(finalize(() => this.submitting.set(false))).subscribe({
       next: () => {
         this.success.set('Comprobante registrado. Te avisaremos cuando el administrador confirme el pago.');
-        this.archivo.set(null);
+        this.clearArchivo();
         this.referencia.set('');
         this.notas.set('');
         this.suscripcionState.refresh();
         this.cargarPagos();
       },
       error: (err) => this.error.set(this.apiError(err)),
+    });
+  }
+
+  private clearArchivo(): void {
+    this.archivo.set(null);
+    this.archivoPreview.set(null);
+  }
+
+  private setArchivo(file: File): void {
+    this.archivo.set(file);
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => this.archivoPreview.set(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => this.archivoPreview.set(null);
+      reader.readAsDataURL(file);
+    } else {
+      this.archivoPreview.set(null);
+    }
+  }
+
+  private async validateComprobante(file: File): Promise<string | null> {
+    if (file.size <= 0) return 'El archivo está vacío.';
+    if (file.size > this.maxComprobanteBytes) return 'El comprobante no debe superar 5 MB.';
+
+    const ext = this.fileExtension(file.name);
+    const type = (file.type || '').toLowerCase();
+    const allowedExt = new Set(['jpg', 'jpeg', 'png', 'webp', 'pdf']);
+    if (!allowedExt.has(ext)) return 'Formato no permitido. Usa JPG, PNG, WEBP o PDF.';
+    if (type && !this.allowedComprobanteTypes.has(type)) return 'Tipo de archivo no permitido.';
+
+    const header = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
+    if (this.looksLikeZip(header)) return 'No se permiten archivos comprimidos o empaquetados.';
+
+    const isPdf = ext === 'pdf' || type === 'application/pdf';
+    if (isPdf) {
+      if (!this.isPdfHeader(header)) return 'El PDF no es válido o está dañado.';
+      const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer());
+      const content = this.bytesToLatin1(header) + this.bytesToLatin1(tail);
+      if (content.includes('/Encrypt')) return 'No se permiten PDFs cifrados o protegidos.';
+      if (type && type !== 'application/pdf') return 'El archivo PDF no coincide con su tipo real.';
+      return null;
+    }
+
+    const imageType = this.detectImageType(header);
+    if (!imageType) return 'La imagen no es válida o está dañada.';
+    const expectedByExt: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+    if (expectedByExt[ext] !== imageType) return 'La extensión no coincide con el contenido real de la imagen.';
+    if (type && type !== imageType) return 'El tipo del archivo no coincide con su contenido real.';
+    if (!(await this.canDecodeImage(file))) return 'No se pudo leer la imagen. Sube una imagen válida.';
+
+    return null;
+  }
+
+  private fileExtension(name: string): string {
+    const i = name.lastIndexOf('.');
+    return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
+  }
+
+  private bytesToLatin1(bytes: Uint8Array): string {
+    let out = '';
+    for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+    return out;
+  }
+
+  private isPdfHeader(bytes: Uint8Array): boolean {
+    return bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+  }
+
+  private looksLikeZip(bytes: Uint8Array): boolean {
+    return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05 || bytes[2] === 0x07) && (bytes[3] === 0x04 || bytes[3] === 0x06 || bytes[3] === 0x08);
+  }
+
+  private detectImageType(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+    if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return 'image/png';
+    if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp';
+    return null;
+  }
+
+  private canDecodeImage(file: File): Promise<boolean> {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img.naturalWidth > 0 && img.naturalHeight > 0); };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(false); };
+      img.src = url;
     });
   }
 
