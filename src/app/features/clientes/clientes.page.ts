@@ -189,7 +189,7 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                       <div class="max-h-44 overflow-auto py-1">
                         <button type="button" (click)="selectDepartamento('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
                         @for (d of departamentosFiltrados(); track d.codigo) {
-                          <button type="button" (click)="selectDepartamento(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dep===d.codigo" [class.text-[#714B67]]="dep===d.codigo">{{ d.nombre }}</button>
+                          <button type="button" (click)="selectDepartamento(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dep()===d.codigo" [class.text-[#714B67]]="dep()===d.codigo">{{ d.nombre }}</button>
                         }
                         @if (departamentosFiltrados().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
                       </div>
@@ -198,8 +198,8 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                 </div>
                 <div class="block text-[12px] font-medium text-slate-600 relative">
                   <span>Provincia</span>
-                  <button type="button" (click)="toggleProvDD()" [disabled]="!dep" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
-                    <span class="truncate">{{ provNombre() || (dep ? 'Seleccionar...' : 'Elige departamento') }}</span>
+                  <button type="button" (click)="toggleProvDD()" [disabled]="!dep()" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <span class="truncate">{{ provNombre() || (dep() ? 'Seleccionar...' : 'Elige departamento') }}</span>
                     <i class="pi pi-chevron-down text-[10px] text-slate-400"></i>
                   </button>
                   @if (provOpen()) {
@@ -210,7 +210,7 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                       <div class="max-h-44 overflow-auto py-1">
                         <button type="button" (click)="selectProvincia('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
                         @for (p of provinciasFiltradas(); track p.codigo) {
-                          <button type="button" (click)="selectProvincia(p.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="prov===p.codigo" [class.text-[#714B67]]="prov===p.codigo">{{ p.nombre }}</button>
+                          <button type="button" (click)="selectProvincia(p.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="prov()===p.codigo" [class.text-[#714B67]]="prov()===p.codigo">{{ p.nombre }}</button>
                         }
                         @if (provinciasFiltradas().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
                       </div>
@@ -219,8 +219,8 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                 </div>
                 <div class="block text-[12px] font-medium text-slate-600 relative">
                   <span>Distrito</span>
-                  <button type="button" (click)="toggleDistDD()" [disabled]="!prov" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
-                    <span class="truncate">{{ distNombre() || (prov ? 'Seleccionar...' : 'Elige provincia') }}</span>
+                  <button type="button" (click)="toggleDistDD()" [disabled]="!prov()" class="mt-1 flex h-9 w-full items-center justify-between rounded border border-slate-300 bg-white px-3 text-[13px] font-normal text-slate-700 outline-none focus:border-[#714B67] disabled:bg-slate-50 disabled:text-slate-400">
+                    <span class="truncate">{{ distNombre() || (prov() ? 'Seleccionar...' : 'Elige provincia') }}</span>
                     <i class="pi pi-chevron-down text-[10px] text-slate-400"></i>
                   </button>
                   @if (distOpen()) {
@@ -231,7 +231,7 @@ import { UbigeoApi, type Departamento, type Distrito, type Provincia } from '../
                       <div class="max-h-44 overflow-auto py-1">
                         <button type="button" (click)="selectDistrito('')" class="block w-full px-3 py-1.5 text-left text-[12px] text-slate-500 hover:bg-slate-50">Seleccionar...</button>
                         @for (d of distritosFiltrados(); track d.codigo) {
-                          <button type="button" (click)="selectDistrito(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dist===d.codigo" [class.text-[#714B67]]="dist===d.codigo">{{ d.nombre }}</button>
+                          <button type="button" (click)="selectDistrito(d.codigo)" class="block w-full px-3 py-1.5 text-left text-[12px] hover:bg-[#F6F1F5]" [class.bg-[#F6F1F5]]="dist()===d.codigo" [class.text-[#714B67]]="dist()===d.codigo">{{ d.nombre }}</button>
                         }
                         @if (distritosFiltrados().length === 0) { <div class="px-3 py-2 text-[12px] text-slate-400">Sin resultados</div> }
                       </div>
@@ -293,9 +293,9 @@ export class ClientesPage {
   readonly consultaError = signal('');
   readonly consultaMsg = signal('');
   form: CreateClientePayload = this.emptyForm();
-  dep = '';
-  prov = '';
-  dist = '';
+  readonly dep = signal('');
+  readonly prov = signal('');
+  readonly dist = signal('');
   readonly departamentos = signal<Departamento[]>([]);
   readonly provincias = signal<Provincia[]>([]);
   readonly distritos = signal<Distrito[]>([]);
@@ -305,9 +305,9 @@ export class ClientesPage {
   readonly depQuery = signal('');
   readonly provQuery = signal('');
   readonly distQuery = signal('');
-  readonly depNombre = computed(() => this.departamentos().find((x) => x.codigo === this.dep)?.nombre ?? '');
-  readonly provNombre = computed(() => this.provincias().find((x) => x.codigo === this.prov)?.nombre ?? '');
-  readonly distNombre = computed(() => this.distritos().find((x) => x.codigo === this.dist)?.nombre ?? '');
+  readonly depNombre = computed(() => this.departamentos().find((x) => x.codigo === this.dep())?.nombre ?? '');
+  readonly provNombre = computed(() => this.provincias().find((x) => x.codigo === this.prov())?.nombre ?? '');
+  readonly distNombre = computed(() => this.distritos().find((x) => x.codigo === this.dist())?.nombre ?? '');
   readonly departamentosFiltrados = computed(() => { const q=this.depQuery().trim().toLowerCase(); const rows=this.departamentos(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
   readonly provinciasFiltradas = computed(() => { const q=this.provQuery().trim().toLowerCase(); const rows=this.provincias(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
   readonly distritosFiltrados = computed(() => { const q=this.distQuery().trim().toLowerCase(); const rows=this.distritos(); return q?rows.filter(r=>r.nombre.toLowerCase().includes(q)):rows; });
@@ -336,6 +336,11 @@ export class ClientesPage {
     this.ubigeoApi.departamentos().subscribe({ next: (rows) => this.departamentos.set(rows ?? []), error: () => this.departamentos.set([]) });
   }
 
+  private ensureDepartamentosLoaded(): void {
+    if (this.departamentos().length > 0) return;
+    this.loadDepartamentos();
+  }
+
   load(): void {
     this.loading.set(true); this.loadError.set('');
     this.api.list().subscribe({
@@ -350,44 +355,53 @@ export class ClientesPage {
 
   private syncUbigeoParts(u?: string | null): void {
     const v = (u || '').replace(/\D/g, '');
-    this.dep = v.slice(0, 2);
-    this.prov = v.slice(2, 4);
-    this.dist = v.slice(4, 6);
-    this.form.ubigeo = (this.dep && this.prov && this.dist) ? `${this.dep}${this.prov}${this.dist}` : v;
+    this.dep.set(v.slice(0, 2));
+    this.prov.set(v.slice(2, 4));
+    this.dist.set(v.slice(4, 6));
+    const dep=this.dep(), prov=this.prov(), dist=this.dist();
+    this.form.ubigeo = (dep && prov && dist) ? `${dep}${prov}${dist}` : v;
   }
 
   onDepartamentoChange(codigo: string): void {
-    this.dep = codigo || '';
-    this.prov = '';
-    this.dist = '';
+    this.dep.set(codigo || '');
+    this.prov.set('');
+    this.dist.set('');
     this.provincias.set([]);
     this.distritos.set([]);
     this.form.ubigeo = '';
-    if (this.dep) this.ubigeoApi.provincias(this.dep).subscribe({ next: (rows) => this.provincias.set(rows ?? []), error: () => this.provincias.set([]) });
+    const dep = this.dep();
+    if (dep) this.ubigeoApi.provincias(dep).subscribe({ next: (rows) => this.provincias.set(rows ?? []), error: () => this.provincias.set([]) });
   }
 
   onProvinciaChange(codigo: string): void {
-    this.prov = codigo || '';
-    this.dist = '';
+    this.prov.set(codigo || '');
+    this.dist.set('');
     this.distritos.set([]);
     this.form.ubigeo = '';
-    if (this.dep && this.prov) this.ubigeoApi.distritos(this.dep, this.prov).subscribe({ next: (rows) => this.distritos.set(rows ?? []), error: () => this.distritos.set([]) });
+    const dep = this.dep(); const prov = this.prov();
+    if (dep && prov) this.ubigeoApi.distritos(dep, prov).subscribe({ next: (rows) => this.distritos.set(rows ?? []), error: () => this.distritos.set([]) });
   }
 
   onDistritoChange(codigo: string): void {
-    this.dist = codigo || '';
-    this.form.ubigeo = (this.dep && this.prov && this.dist) ? `${this.dep}${this.prov}${this.dist}` : '';
+    this.dist.set(codigo || '');
+    const dep = this.dep(), prov = this.prov(), dist = this.dist();
+    this.form.ubigeo = (dep && prov && dist) ? `${dep}${prov}${dist}` : '';
   }
 
   private loadUbigeoFromValue(u?: string | null): void {
     this.syncUbigeoParts(u);
     this.provincias.set([]); this.distritos.set([]);
-    if (this.dep) {
-      this.ubigeoApi.provincias(this.dep).subscribe({
+    if (this.departamentos().length === 0) {
+      this.ubigeoApi.departamentos().subscribe({ next: (rows) => this.departamentos.set(rows ?? []), error: () => this.departamentos.set([]) });
+    }
+    const dep = this.dep();
+    if (dep) {
+      this.ubigeoApi.provincias(dep).subscribe({
         next: (provs) => {
           this.provincias.set(provs ?? []);
-          if (this.dep && this.prov) {
-            this.ubigeoApi.distritos(this.dep, this.prov).subscribe({ next: (dists) => this.distritos.set(dists ?? []), error: () => this.distritos.set([]) });
+          const d = this.dep(); const p = this.prov();
+          if (d && p) {
+            this.ubigeoApi.distritos(d, p).subscribe({ next: (dists) => this.distritos.set(dists ?? []), error: () => this.distritos.set([]) });
           }
         },
         error: () => this.provincias.set([]),
@@ -396,17 +410,18 @@ export class ClientesPage {
   }
 
   toggleDepDD(): void { const v = !this.depOpen(); this.depOpen.set(v); this.provOpen.set(false); this.distOpen.set(false); if (v) this.depQuery.set(''); }
-  toggleProvDD(): void { if (!this.dep) return; const v = !this.provOpen(); this.provOpen.set(v); this.depOpen.set(false); this.distOpen.set(false); if (v) this.provQuery.set(''); }
-  toggleDistDD(): void { if (!this.prov) return; const v = !this.distOpen(); this.distOpen.set(v); this.depOpen.set(false); this.provOpen.set(false); if (v) this.distQuery.set(''); }
+  toggleProvDD(): void { if (!this.dep()) return; const v = !this.provOpen(); this.provOpen.set(v); this.depOpen.set(false); this.distOpen.set(false); if (v) this.provQuery.set(''); }
+  toggleDistDD(): void { if (!this.prov()) return; const v = !this.distOpen(); this.distOpen.set(v); this.depOpen.set(false); this.provOpen.set(false); if (v) this.distQuery.set(''); }
   selectDepartamento(codigo: string): void { this.onDepartamentoChange(codigo); this.depOpen.set(false); this.depQuery.set(''); }
   selectProvincia(codigo: string): void { this.onProvinciaChange(codigo); this.provOpen.set(false); this.provQuery.set(''); }
   selectDistrito(codigo: string): void { this.onDistritoChange(codigo); this.distOpen.set(false); this.distQuery.set(''); }
 
-  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.dep = ''; this.prov = ''; this.dist = ''; this.provincias.set([]); this.distritos.set([]); this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); this.depQuery.set(''); this.provQuery.set(''); this.distQuery.set(''); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true); }
+  openCreate(): void { this.editing.set(null); this.form = this.emptyForm(); this.dep.set(''); this.prov.set(''); this.dist.set(''); this.provincias.set([]); this.distritos.set([]); this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); this.depQuery.set(''); this.provQuery.set(''); this.distQuery.set(''); this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.ensureDepartamentosLoaded(); this.showForm.set(true); }
   openEdit(c: Cliente): void {
     this.editing.set(c);
     this.form = { tipo_doc_codigo: c.tipo_doc_codigo, nro_doc: c.nro_doc, tipo_persona: c.tipo_persona, razon_social: c.razon_social, nombre_comercial: c.nombre_comercial ?? '', direccion: c.direccion ?? '', ubigeo: c.ubigeo ?? '', email: c.email ?? '', telefono: c.telefono ?? '', retenedor: !!c.retenedor, activo: !!c.activo };
     this.depOpen.set(false); this.provOpen.set(false); this.distOpen.set(false); this.depQuery.set(''); this.provQuery.set(''); this.distQuery.set('');
+    this.ensureDepartamentosLoaded();
     this.loadUbigeoFromValue(c.ubigeo);
     this.saveError.set(''); this.consultaError.set(''); this.consultaMsg.set(''); this.showForm.set(true);
   }
