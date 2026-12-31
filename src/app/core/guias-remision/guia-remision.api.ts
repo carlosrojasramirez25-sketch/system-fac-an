@@ -87,8 +87,8 @@ export class GuiaRemisionApi {
 
   list(filter: GuiaRemisionFilter = {}): Observable<GuiaRemisionListResponse> {
     let params = new HttpParams();
-    if (filter.page) params = params.set('page', filter.page);
-    if (filter.limit) params = params.set('limit', filter.limit);
+    params = params.set('page', filter.page ?? 1);
+    params = params.set('limit', filter.limit ?? 15);
     if (filter.search?.trim()) params = params.set('search', filter.search.trim());
     if (filter.estado) params = params.set('estado', filter.estado);
     if (filter.sunat_estado) params = params.set('sunat_estado', filter.sunat_estado);

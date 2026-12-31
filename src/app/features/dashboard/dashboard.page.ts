@@ -311,7 +311,7 @@ export class DashboardPage {
       clientes: this.clienteApi.list().pipe(catchError(() => of([] as Cliente[]))),
       productos: this.productoApi.list({ limit: 1, activo: true }).pipe(catchError(() => of(null))),
       compras: this.compraApi.list({ mes: monthKey, limit: 1 }).pipe(catchError(() => of(null))),
-      guias: this.guiaApi.list({ limit: 1 }).pipe(catchError(() => of(null))),
+      guias: this.guiaApi.list({ page: 1, limit: 1 }).pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((res) => {
