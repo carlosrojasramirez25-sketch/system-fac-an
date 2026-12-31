@@ -764,14 +764,14 @@ export class PuntoVentaPage {
     }
 
     const detalles = this.cart().map((i) => {
-      const precio = +(Number(i.price) || 0).toFixed(6);
+      const precio = +(Number(i.price) || 0).toFixed(2);
       const cantidad = +(Number(i.qty) || 0);
       return {
         producto_id: Number(i.product.id),
         descripcion: i.product.name,
         unidad_codigo: 'NIU',
         cantidad,
-        valor_unitario: +(precio / 1.18).toFixed(6),
+        valor_unitario: +(precio / 1.18).toFixed(10),
         precio_unitario: precio,
         afectacion_igv: 'GRAVADO',
       };

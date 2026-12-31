@@ -785,7 +785,7 @@ export class VentasPage {
         this.noteDetalles.set((detail.detalles ?? []).map((d) => {
           const precio = this.toNum(d.precio_unitario);
           const igvPct = this.toNum(d.igv_porcentaje ?? 18);
-          const valor = d.valor_unitario != null ? this.toNum(d.valor_unitario) : +(precio / (1 + igvPct / 100)).toFixed(6);
+          const valor = d.valor_unitario != null ? this.toNum(d.valor_unitario) : +(precio / (1 + igvPct / 100)).toFixed(10);
           return {
             producto_id: d.producto_id != null ? Number(d.producto_id) : undefined,
             codigo_producto: d.codigo_producto ?? null,
